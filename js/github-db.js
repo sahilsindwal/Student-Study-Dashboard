@@ -96,13 +96,42 @@ const GitHubDB = (() => {
 
   async function pullLatestData(cfg, filePath = 'data/study-data.json') {
     const cleanPath = (filePath || 'data/study-data.json').replace(/^\/+/, '');
-    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cleanPath}?ref=${cfg.branch}&_t=${Date.now()}`;
-    const headers = { Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache' };
+    const branch = (cfg.branch || 'main').trim();
+    const encBranch = encodeURIComponent(branch);
+    const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cleanPath}?ref=${encBranch}&_t=${Date.now()}`;
+    const headers = { Accept: 'application/vnd.github+json' };
     if (cfg.token) headers.Authorization = `Bearer ${cfg.token}`;
-    const res = await fetch(url, { headers });
-    if (!res.ok) throw new Error(`Could not load ${cleanPath} (${res.status})`);
-    const json = await res.json();
-    return JSON.parse(fromBase64Utf8(json.content));
+
+    try {
+      const res = await fetch(apiUrl, { headers, cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.content) {
+          return JSON.parse(fromBase64Utf8(json.content));
+        }
+        if (json.download_url) {
+          const sep = json.download_url.includes('?') ? '&' : '?';
+          const dlRes = await fetch(`${json.download_url}${sep}_t=${Date.now()}`, { cache: 'no-store' });
+          if (dlRes.ok) return await dlRes.json();
+        }
+      }
+      if (res.status === 404) {
+        throw new Error(`File ${cleanPath} not found in ${cfg.owner}/${cfg.repo} (${branch})`);
+      }
+      if (!cfg.token) {
+        const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${encBranch}/${cleanPath}?_t=${Date.now()}`;
+        const rawRes = await fetch(rawUrl, { cache: 'no-store' });
+        if (rawRes.ok) return await rawRes.json();
+      }
+      throw new Error(`Could not load ${cleanPath} (${res.status})`);
+    } catch (err) {
+      if (!cfg.token && err && err.name === 'TypeError') {
+        const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${encBranch}/${cleanPath}?_t=${Date.now()}`;
+        const rawRes = await fetch(rawUrl, { cache: 'no-store' });
+        if (rawRes.ok) return await rawRes.json();
+      }
+      throw err;
+    }
   }
 
   async function pushDailySnapshot(cfg, payload, opts = {}) {
