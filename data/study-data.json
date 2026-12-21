@@ -1,1 +1,654 @@
-{"tasks":[],"notes":"","studySecondsToday":0,"history":{}}
+{
+  "syllabus": [
+    {
+      "id": "sub_adv_math",
+      "name": "Advanced Math",
+      "chapters": [
+        {
+          "id": "adv_1",
+          "title": "Mensuration 3D",
+          "subtopics": []
+        },
+        {
+          "id": "adv_2",
+          "title": "Geometry",
+          "subtopics": [
+            "Circle",
+            "Quadrilateral",
+            "Polygon"
+          ]
+        },
+        {
+          "id": "adv_3",
+          "title": "Coordinate Geometry",
+          "subtopics": []
+        },
+        {
+          "id": "adv_4",
+          "title": "Trigonometry",
+          "subtopics": []
+        },
+        {
+          "id": "adv_5",
+          "title": "Height and Distance",
+          "subtopics": []
+        },
+        {
+          "id": "adv_6",
+          "title": "Algebra",
+          "subtopics": []
+        }
+      ]
+    },
+    {
+      "id": "sub_arith_math",
+      "name": "Arithmetic Math",
+      "chapters": [
+        {
+          "id": "ari_1",
+          "title": "Time Speed and Distance",
+          "subtopics": []
+        },
+        {
+          "id": "ari_2",
+          "title": "Train",
+          "subtopics": []
+        },
+        {
+          "id": "ari_3",
+          "title": "Boat and Stream",
+          "subtopics": []
+        },
+        {
+          "id": "ari_4",
+          "title": "Time and Work",
+          "subtopics": []
+        },
+        {
+          "id": "ari_5",
+          "title": "Work and Wages",
+          "subtopics": []
+        },
+        {
+          "id": "ari_6",
+          "title": "Pipe and Cistern",
+          "subtopics": []
+        },
+        {
+          "id": "ari_7",
+          "title": "Ratio",
+          "subtopics": []
+        },
+        {
+          "id": "ari_8",
+          "title": "Proportion",
+          "subtopics": []
+        },
+        {
+          "id": "ari_9",
+          "title": "Ages",
+          "subtopics": []
+        },
+        {
+          "id": "ari_10",
+          "title": "Partnership",
+          "subtopics": []
+        },
+        {
+          "id": "ari_11",
+          "title": "Mixture and Alligation",
+          "subtopics": []
+        },
+        {
+          "id": "ari_12",
+          "title": "Percentage",
+          "subtopics": []
+        },
+        {
+          "id": "ari_13",
+          "title": "Profit and Loss",
+          "subtopics": []
+        },
+        {
+          "id": "ari_14",
+          "title": "Discount",
+          "subtopics": []
+        },
+        {
+          "id": "ari_15",
+          "title": "Simple Interest",
+          "subtopics": []
+        },
+        {
+          "id": "ari_16",
+          "title": "Compound Interest",
+          "subtopics": []
+        }
+      ]
+    },
+    {
+      "id": "sub_english",
+      "name": "English",
+      "chapters": [
+        {
+          "id": "eng_1",
+          "title": "OWS (400 per day)",
+          "subtopics": []
+        },
+        {
+          "id": "eng_2",
+          "title": "Synonyms",
+          "subtopics": []
+        },
+        {
+          "id": "eng_3",
+          "title": "Idioms",
+          "subtopics": []
+        },
+        {
+          "id": "eng_4",
+          "title": "120 Rules of Grammar",
+          "subtopics": []
+        }
+      ]
+    },
+    {
+      "id": "sub_gs_polity",
+      "name": "GS - Polity",
+      "chapters": [
+        {
+          "id": "pol_1",
+          "title": "Making of Constitution",
+          "subtopics": []
+        },
+        {
+          "id": "pol_2",
+          "title": "Source and Feature",
+          "subtopics": []
+        },
+        {
+          "id": "pol_3",
+          "title": "Preamble",
+          "subtopics": []
+        },
+        {
+          "id": "pol_4",
+          "title": "Part 1 - Union and its Territory",
+          "subtopics": []
+        },
+        {
+          "id": "pol_5",
+          "title": "Part 2 - Citizenship",
+          "subtopics": []
+        },
+        {
+          "id": "pol_6",
+          "title": "Part 3 - Fundamental Rights",
+          "subtopics": []
+        },
+        {
+          "id": "pol_7",
+          "title": "Part 4 - DPSP",
+          "subtopics": []
+        },
+        {
+          "id": "pol_8",
+          "title": "Part 4A - Fundamental Duties",
+          "subtopics": []
+        }
+      ]
+    },
+    {
+      "id": "sub_1797865868033",
+      "name": "reasong",
+      "chapters": []
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t_1797871831910",
+      "subject": "Advanced Math",
+      "startTime": "09:00",
+      "endTime": "11:00",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797871831910_0",
+          "title": "Geometry",
+          "subtopic": "",
+          "done": false
+        },
+        {
+          "id": "ch_1797871831910_1",
+          "title": "Geometry",
+          "subtopic": "Circle",
+          "done": false
+        },
+        {
+          "id": "ch_1797871831910_2",
+          "title": "Geometry",
+          "subtopic": "Quadrilateral",
+          "done": false
+        },
+        {
+          "id": "ch_1797871831910_3",
+          "title": "Geometry",
+          "subtopic": "Polygon",
+          "done": false
+        }
+      ],
+      "elapsedSeconds": 2
+    },
+    {
+      "id": "t_1797871861205",
+      "subject": "Tea Break",
+      "startTime": "11:00",
+      "endTime": "11:30",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797871861205_0",
+          "title": "General Revision",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "t_1797871910699",
+      "subject": "SSC CGL MOCK",
+      "startTime": "11:30",
+      "endTime": "13:00",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797871910699_0",
+          "title": "General Revision",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "t_1797871990223",
+      "subject": "English",
+      "startTime": "13:00",
+      "endTime": "14:00",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797871990223_0",
+          "title": "OWS (400 per day)",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "t_1797872015552",
+      "subject": "Luch Break",
+      "startTime": "14:00",
+      "endTime": "15:00",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797872015552_0",
+          "title": "General Revision",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "t_1797872041766",
+      "subject": "Arithmetic Math",
+      "startTime": "15:00",
+      "endTime": "17:00",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797872041766_0",
+          "title": "Time Speed and Distance",
+          "subtopic": "",
+          "done": false
+        },
+        {
+          "id": "ch_1797872041766_1",
+          "title": "Train",
+          "subtopic": "",
+          "done": false
+        },
+        {
+          "id": "ch_1797872041766_2",
+          "title": "Boat and Stream",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "t_1797872066493",
+      "subject": "Tea Break",
+      "startTime": "17:00",
+      "endTime": "17:30",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797872066493_0",
+          "title": "General Revision",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "t_1797872110804",
+      "subject": "English Syllabus",
+      "startTime": "17:30",
+      "endTime": "19:00",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797872110804_0",
+          "title": "Synonyms",
+          "subtopic": "",
+          "done": false
+        },
+        {
+          "id": "ch_1797872110804_1",
+          "title": "Idioms",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "t_1797872160798",
+      "subject": "Reasoning Mock",
+      "startTime": "19:00",
+      "endTime": "20:00",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797872160798_0",
+          "title": "General Revision",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "t_1797872277418",
+      "subject": "Dinner Break",
+      "startTime": "20:00",
+      "endTime": "21:00",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797872277418_0",
+          "title": "General Revision",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "t_1797872295749",
+      "subject": "English",
+      "startTime": "21:00",
+      "endTime": "22:00",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797872295749_0",
+          "title": "120 Rules of Grammar",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "t_1797872430716",
+      "subject": "GS - Polity",
+      "startTime": "22:00",
+      "endTime": "00:00",
+      "date": "2026-12-22",
+      "chapters": [
+        {
+          "id": "ch_1797872430716_0",
+          "title": "General Revision",
+          "subtopic": "",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "notes": "Focus on Mensuration 3D formulas and Polity notes.",
+  "studySecondsToday": 148,
+  "history": {
+    "2026-12-21": {
+      "date": "2026-12-21",
+      "tasks": [
+        {
+          "id": "t_1797871831910",
+          "subject": "Advanced Math",
+          "startTime": "09:00",
+          "endTime": "11:00",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797871831910_0",
+              "title": "Geometry",
+              "subtopic": "",
+              "done": false
+            },
+            {
+              "id": "ch_1797871831910_1",
+              "title": "Geometry",
+              "subtopic": "Circle",
+              "done": false
+            },
+            {
+              "id": "ch_1797871831910_2",
+              "title": "Geometry",
+              "subtopic": "Quadrilateral",
+              "done": false
+            },
+            {
+              "id": "ch_1797871831910_3",
+              "title": "Geometry",
+              "subtopic": "Polygon",
+              "done": false
+            }
+          ],
+          "elapsedSeconds": 2
+        },
+        {
+          "id": "t_1797871861205",
+          "subject": "Tea Break",
+          "startTime": "11:00",
+          "endTime": "11:30",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797871861205_0",
+              "title": "General Revision",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "t_1797871910699",
+          "subject": "SSC CGL MOCK",
+          "startTime": "11:30",
+          "endTime": "13:00",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797871910699_0",
+              "title": "General Revision",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "t_1797871990223",
+          "subject": "English",
+          "startTime": "13:00",
+          "endTime": "14:00",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797871990223_0",
+              "title": "OWS (400 per day)",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "t_1797872015552",
+          "subject": "Luch Break",
+          "startTime": "14:00",
+          "endTime": "15:00",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797872015552_0",
+              "title": "General Revision",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "t_1797872041766",
+          "subject": "Arithmetic Math",
+          "startTime": "15:00",
+          "endTime": "17:00",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797872041766_0",
+              "title": "Time Speed and Distance",
+              "subtopic": "",
+              "done": false
+            },
+            {
+              "id": "ch_1797872041766_1",
+              "title": "Train",
+              "subtopic": "",
+              "done": false
+            },
+            {
+              "id": "ch_1797872041766_2",
+              "title": "Boat and Stream",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "t_1797872066493",
+          "subject": "Tea Break",
+          "startTime": "17:00",
+          "endTime": "17:30",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797872066493_0",
+              "title": "General Revision",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "t_1797872110804",
+          "subject": "English Syllabus",
+          "startTime": "17:30",
+          "endTime": "19:00",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797872110804_0",
+              "title": "Synonyms",
+              "subtopic": "",
+              "done": false
+            },
+            {
+              "id": "ch_1797872110804_1",
+              "title": "Idioms",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "t_1797872160798",
+          "subject": "Reasoning Mock",
+          "startTime": "19:00",
+          "endTime": "20:00",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797872160798_0",
+              "title": "General Revision",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "t_1797872277418",
+          "subject": "Dinner Break",
+          "startTime": "20:00",
+          "endTime": "21:00",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797872277418_0",
+              "title": "General Revision",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "t_1797872295749",
+          "subject": "English",
+          "startTime": "21:00",
+          "endTime": "22:00",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797872295749_0",
+              "title": "120 Rules of Grammar",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "t_1797872430716",
+          "subject": "GS - Polity",
+          "startTime": "22:00",
+          "endTime": "00:00",
+          "date": "2026-12-22",
+          "chapters": [
+            {
+              "id": "ch_1797872430716_0",
+              "title": "General Revision",
+              "subtopic": "",
+              "done": false
+            }
+          ]
+        }
+      ],
+      "studySeconds": 148,
+      "updatedAt": "2026-12-21T17:34:00.117Z"
+    }
+  }
+}
