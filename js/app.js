@@ -1822,8 +1822,11 @@
     });
 
     document.getElementById('saveGhConfigBtn').addEventListener('click', () => {
-      GitHubDB.saveConfig(readGhForm());
-      document.getElementById('ghStatusMsg').textContent = 'GitHub config saved locally.';
+      const cfg = readGhForm();
+      GitHubDB.saveConfig(cfg);
+      document.getElementById('ghStatusMsg').textContent = cfg.token
+        ? 'Owner, repo, and branch saved. Password is kept in memory for this session only.'
+        : 'Owner, repo, and branch saved. Enter Password whenever you sync.';
     });
 
     document.getElementById('pullGhBtn').addEventListener('click', async () => {

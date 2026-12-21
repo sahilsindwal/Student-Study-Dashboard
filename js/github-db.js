@@ -2,20 +2,31 @@ const GitHubDB = (() => {
   const CONFIG_KEY = 'sahil_study_gh_config_v1';
 
   function getConfig() {
+    const defaults = {
+      owner: 'sahilsindwal',
+      repo: 'Student-Study-Dashboard',
+      branch: 'main',
+      token: ''
+    };
     try {
-      return JSON.parse(localStorage.getItem(CONFIG_KEY)) || {
-        owner: '',
-        repo: '',
-        branch: 'main',
+      const saved = JSON.parse(localStorage.getItem(CONFIG_KEY)) || {};
+      return {
+        owner: (saved.owner || '').trim() || defaults.owner,
+        repo: (saved.repo || '').trim() || defaults.repo,
+        branch: (saved.branch || '').trim() || defaults.branch,
         token: ''
       };
     } catch {
-      return { owner: '', repo: '', branch: 'main', token: '' };
+      return defaults;
     }
   }
 
   function saveConfig(cfg) {
-    localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+    localStorage.setItem(CONFIG_KEY, JSON.stringify({
+      owner: (cfg.owner || '').trim() || 'sahilsindwal',
+      repo: (cfg.repo || '').trim() || 'Student-Study-Dashboard',
+      branch: (cfg.branch || '').trim() || 'main'
+    }));
   }
 
   function toBase64Utf8(str) {
