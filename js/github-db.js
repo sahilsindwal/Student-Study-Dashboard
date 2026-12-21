@@ -87,25 +87,24 @@ const GitHubDB = (() => {
     return res.json();
   }
 
-  async function pullLatestData(cfg) {
-    const path = 'data/study-data.json';
-    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}?ref=${cfg.branch}`;
-    const res = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${cfg.token}`,
-        Accept: 'application/vnd.github+json'
-      }
-    });
-    if (!res.ok) throw new Error(`Could not load study-data.json (${res.status})`);
+  async function pullLatestData(cfg, filePath = 'data/study-data.json') {
+    const cleanPath = (filePath || 'data/study-data.json').replace(/^\/+/, '');
+    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cleanPath}?ref=${cfg.branch}`;
+    const headers = { Accept: 'application/vnd.github+json' };
+    if (cfg.token) headers.Authorization = `Bearer ${cfg.token}`;
+    const res = await fetch(url, { headers });
+    if (!res.ok) throw new Error(`Could not load ${cleanPath} (${res.status})`);
     const json = await res.json();
     return JSON.parse(fromBase64Utf8(json.content));
   }
 
-  async function pushDailySnapshot(cfg, payload) {
+  async function pushDailySnapshot(cfg, payload, opts = {}) {
     const dateKey = new Date().toISOString().slice(0, 10);
-    await putFile(cfg, 'data/study-data.json', payload, `chore: sync latest study room data (${dateKey})`);
-    await putFile(cfg, `data/history/${dateKey}.json`, payload, `chore: save daily study log for ${dateKey}`);
-    return dateKey;
+    const latestPath = (opts.latestPath || 'data/study-data.json').replace(/^\/+/, '');
+    const historyDir = (opts.historyDir || 'data/history').replace(/^\/+|\/+$/g, '');
+    await putFile(cfg, latestPath, payload, `chore: sync latest study room data (${dateKey})`);
+    await putFile(cfg, `${historyDir}/${dateKey}.json`, payload, `chore: save daily study log for ${dateKey}`);
+    return { dateKey, latestPath, historyPath: `${historyDir}/${dateKey}.json` };
   }
 
   return { getConfig, saveConfig, pullLatestData, pushDailySnapshot };

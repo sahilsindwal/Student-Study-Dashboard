@@ -591,10 +591,61 @@
                 </div>
               </div>
               <div class="flex flex-wrap gap-2.5">
-                <button id="saveGhConfigBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Save Config</button>
-                <button id="pullGhBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-semibold">Load From GitHub</button>
-                <button id="pushGhBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Save Today's Data to GitHub</button>
+                <button id="saveGhConfigBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Save Config</button>
+                <button id="pullGhBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-semibold">Load From GitHub</button>
+                <button id="pushGhBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Save Today's Data to GitHub</button>
               </div>
+
+              <!-- Expandable Load From GitHub Box -->
+              <div id="ghLoadBox" class="hidden p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-indigo-300/70 dark:border-indigo-700/70 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Load JSON From GitHub</h4>
+                  <button id="closeGhLoadBoxBtn" type="button" class="text-xs text-slate-500 hover:underline">Close</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Username</label>
+                    <input id="ghLoadOwner" type="text" placeholder="e.g., sahilsindwal" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Repo Name</label>
+                    <input id="ghLoadRepo" type="text" placeholder="e.g., Student-Study-Dashboard" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Password</label>
+                    <input id="ghLoadToken" type="password" autocomplete="off" placeholder="Enter password" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  </div>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button id="confirmPullGhBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Fetch & Load JSON</button>
+                </div>
+              </div>
+
+              <!-- Expandable Save To GitHub Box -->
+              <div id="ghSaveBox" class="hidden p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-emerald-300/70 dark:border-emerald-700/70 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Save JSON to GitHub</h4>
+                  <button id="closeGhSaveBoxBtn" type="button" class="text-xs text-slate-500 hover:underline">Close</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Username</label>
+                    <input id="ghSaveOwner" type="text" placeholder="e.g., sahilsindwal" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Repo Name</label>
+                    <input id="ghSaveRepo" type="text" placeholder="e.g., Student-Study-Dashboard" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Password</label>
+                    <input id="ghSaveToken" type="password" autocomplete="off" placeholder="Enter password" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  </div>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button id="confirmPushGhBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Save Today's Data Now</button>
+                </div>
+              </div>
+
               <p id="ghStatusMsg" class="text-xs text-slate-500 dark:text-slate-400"></p>
             </div>
           </div>

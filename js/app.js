@@ -2,6 +2,13 @@
   const STORAGE_KEY = 'sahil_study_room_state_v2';
   const THEME_KEY = 'sahil_study_room_theme_v1';
 
+  function getLocalDateKey(d = new Date()) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   const defaultSyllabus = [
     {
       id: 'sub_adv_math',
@@ -71,7 +78,7 @@
         subject: 'Advanced Math',
         startTime: '09:00',
         endTime: '11:00',
-        date: new Date().toISOString().slice(0, 10),
+        date: getLocalDateKey(),
         chapters: [
           { id: 'c1', title: 'Mensuration 3D', done: false },
           { id: 'c2', title: 'Geometry', done: false }
@@ -93,7 +100,7 @@
   let currentFilter = 'all';
   let selectedSyllabusSubjectId = null;
   let editingTaskId = null;
-  let selectedDate = new Date().toISOString().slice(0, 10);
+  let selectedDate = getLocalDateKey();
 
   // Pomodoro state
   let pomoSeconds = 25 * 60;
@@ -114,7 +121,7 @@
   }
 
   function saveState() {
-    const todayKey = new Date().toISOString().slice(0, 10);
+    const todayKey = getLocalDateKey();
     state.history = state.history || {};
     state.history[todayKey] = {
       date: todayKey,
@@ -1253,8 +1260,36 @@
     const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
     applyTheme(savedTheme);
 
-    const todayStr = new Date().toISOString().slice(0, 10);
-    document.querySelectorAll('.dateInput').forEach(el => { el.value = todayStr; });
+    let lastObservedDate = getLocalDateKey();
+    selectedDate = lastObservedDate;
+    document.querySelectorAll('.dateInput').forEach(el => { el.value = lastObservedDate; });
+
+    const syncDateRollover = () => {
+      const currentLocalDate = getLocalDateKey();
+      if (currentLocalDate !== lastObservedDate) {
+        const prevDate = lastObservedDate;
+        lastObservedDate = currentLocalDate;
+        if (selectedDate === prevDate) {
+          selectedDate = currentLocalDate;
+        }
+        document.querySelectorAll('.dateInput').forEach(el => {
+          if (!el.value || el.value === prevDate) {
+            el.value = currentLocalDate;
+          }
+        });
+        if (activeTaskId) {
+          const activeTask = state.tasks.find(t => t.id === activeTaskId);
+          if (activeTask && activeTask.date !== selectedDate) {
+            killStopwatch();
+          }
+        }
+        renderAll();
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncDateRollover();
+    });
+    window.addEventListener('focus', syncDateRollover);
 
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
@@ -1322,7 +1357,7 @@
       form.querySelector('.resetFormBtn')?.addEventListener('click', () => {
         draftChapters = [];
         form.reset();
-        form.querySelectorAll('.dateInput').forEach(el => { el.value = new Date().toISOString().slice(0, 10); });
+        form.querySelectorAll('.dateInput').forEach(el => { el.value = getLocalDateKey(); });
         renderDraftChapters();
         renderExistingPicker();
       });
@@ -1331,7 +1366,7 @@
         e.preventDefault();
         const startTime = form.querySelector('.startTimeInput')?.value || '09:00';
         const endTime = form.querySelector('.endTimeInput')?.value || '13:00';
-        const date = form.querySelector('.dateInput')?.value || new Date().toISOString().slice(0, 10);
+        const date = form.querySelector('.dateInput')?.value || getLocalDateKey();
 
         let subject = '';
         let chaptersList = [];
@@ -1754,7 +1789,7 @@
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `sahil-study-room-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `sahil-study-room-${getLocalDateKey()}.json`;
       a.click();
     });
 
@@ -1829,36 +1864,90 @@
         : 'Owner, repo, and branch saved. Enter Password whenever you sync.';
     });
 
-    document.getElementById('pullGhBtn').addEventListener('click', async () => {
-      const cfg = readGhForm();
+    const loadBox = document.getElementById('ghLoadBox');
+    const saveBox = document.getElementById('ghSaveBox');
+
+    const openLoadBox = () => {
+      const base = readGhForm();
+      document.getElementById('ghLoadOwner').value = base.owner || '';
+      document.getElementById('ghLoadRepo').value = base.repo || '';
+      document.getElementById('ghLoadToken').value = base.token || '';
+      saveBox?.classList.add('hidden');
+      loadBox?.classList.remove('hidden');
+    };
+
+    const openSaveBox = () => {
+      const base = readGhForm();
+      document.getElementById('ghSaveOwner').value = base.owner || '';
+      document.getElementById('ghSaveRepo').value = base.repo || '';
+      document.getElementById('ghSaveToken').value = base.token || '';
+      loadBox?.classList.add('hidden');
+      saveBox?.classList.remove('hidden');
+    };
+
+    document.getElementById('pullGhBtn').addEventListener('click', openLoadBox);
+    document.getElementById('closeGhLoadBoxBtn')?.addEventListener('click', () => loadBox?.classList.add('hidden'));
+
+    document.getElementById('pushGhBtn').addEventListener('click', openSaveBox);
+    document.getElementById('closeGhSaveBoxBtn')?.addEventListener('click', () => saveBox?.classList.add('hidden'));
+
+    document.getElementById('confirmPullGhBtn')?.addEventListener('click', async () => {
+      const base = readGhForm();
+      const cfg = {
+        owner: document.getElementById('ghLoadOwner').value.trim(),
+        repo: document.getElementById('ghLoadRepo').value.trim(),
+        branch: base.branch || 'main',
+        token: document.getElementById('ghLoadToken').value.trim()
+      };
+      const filePath = 'data/study-data.json';
       const status = document.getElementById('ghStatusMsg');
+      if (!cfg.owner || !cfg.repo) {
+        status.textContent = 'Error: Please enter Username and Repo Name.';
+        return;
+      }
       try {
-        status.textContent = 'Loading data from GitHub...';
-        const remote = await GitHubDB.pullLatestData(cfg);
+        status.textContent = `Loading ${filePath} from ${cfg.owner}/${cfg.repo}...`;
+        const remote = await GitHubDB.pullLatestData(cfg, filePath);
         state = { ...defaultState, ...remote };
         saveState();
         renderAll();
         document.getElementById('syncBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Synced with GitHub';
-        status.textContent = 'Loaded latest study-data.json from GitHub!';
+        status.textContent = `Loaded ${filePath} from ${cfg.owner}/${cfg.repo}!`;
+        loadBox?.classList.add('hidden');
       } catch (err) {
         status.textContent = `Error: ${err.message}`;
       }
     });
 
-    document.getElementById('pushGhBtn').addEventListener('click', async () => {
-      const cfg = readGhForm();
+    document.getElementById('confirmPushGhBtn')?.addEventListener('click', async () => {
+      const base = readGhForm();
+      const cfg = {
+        owner: document.getElementById('ghSaveOwner').value.trim(),
+        repo: document.getElementById('ghSaveRepo').value.trim(),
+        branch: base.branch || 'main',
+        token: document.getElementById('ghSaveToken').value.trim()
+      };
       const status = document.getElementById('ghStatusMsg');
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        status.textContent = 'Error: Please enter Username, Repo Name, and Password.';
+        return;
+      }
       try {
-        status.textContent = 'Saving daily snapshot to GitHub...';
-        const dateKey = await GitHubDB.pushDailySnapshot(cfg, state);
+        status.textContent = `Saving daily snapshot to ${cfg.owner}/${cfg.repo}...`;
+        const res = await GitHubDB.pushDailySnapshot(cfg, state, {
+          latestPath: 'data/study-data.json',
+          historyDir: 'data/history'
+        });
         document.getElementById('syncBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Synced with GitHub';
-        status.textContent = `Saved data/study-data.json and data/history/${dateKey}.json!`;
+        status.textContent = `Saved ${res.latestPath} and ${res.historyPath} in ${cfg.owner}/${cfg.repo}!`;
+        saveBox?.classList.add('hidden');
       } catch (err) {
         status.textContent = `Error: ${err.message}`;
       }
     });
 
     const tickClock = () => {
+      syncDateRollover();
       const now = new Date();
       document.getElementById('liveClock').textContent = now.toLocaleTimeString('en-US', {
         hour: '2-digit', minute: '2-digit', second: '2-digit'
