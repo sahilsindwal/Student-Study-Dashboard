@@ -1,6 +1,13 @@
 const GitHubDB = (() => {
   const CONFIG_KEY = 'sahil_study_gh_config_v1';
 
+  function getLocalDateKey(d = new Date()) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   function getConfig() {
     const defaults = {
       owner: 'sahilsindwal',
@@ -48,7 +55,7 @@ const GitHubDB = (() => {
   }
 
   async function getFileSha(cfg, path) {
-    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}?ref=${cfg.branch}`;
+    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}?ref=${cfg.branch}&_t=${Date.now()}`;
     const res = await fetch(url, {
       headers: {
         Authorization: `Bearer ${cfg.token}`,
@@ -89,8 +96,8 @@ const GitHubDB = (() => {
 
   async function pullLatestData(cfg, filePath = 'data/study-data.json') {
     const cleanPath = (filePath || 'data/study-data.json').replace(/^\/+/, '');
-    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cleanPath}?ref=${cfg.branch}`;
-    const headers = { Accept: 'application/vnd.github+json' };
+    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cleanPath}?ref=${cfg.branch}&_t=${Date.now()}`;
+    const headers = { Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache' };
     if (cfg.token) headers.Authorization = `Bearer ${cfg.token}`;
     const res = await fetch(url, { headers });
     if (!res.ok) throw new Error(`Could not load ${cleanPath} (${res.status})`);
@@ -99,7 +106,7 @@ const GitHubDB = (() => {
   }
 
   async function pushDailySnapshot(cfg, payload, opts = {}) {
-    const dateKey = new Date().toISOString().slice(0, 10);
+    const dateKey = getLocalDateKey();
     const latestPath = (opts.latestPath || 'data/study-data.json').replace(/^\/+/, '');
     const historyDir = (opts.historyDir || 'data/history').replace(/^\/+|\/+$/g, '');
     await putFile(cfg, latestPath, payload, `chore: sync latest study room data (${dateKey})`);

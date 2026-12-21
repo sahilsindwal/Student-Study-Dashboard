@@ -2049,6 +2049,34 @@
       }
     });
 
+    const autoPullGitHubOnLoad = async () => {
+      const cfg = readGhForm();
+      if (!cfg.owner || !cfg.repo) return;
+      const status = document.getElementById('ghStatusMsg');
+      try {
+        const remote = await GitHubDB.pullLatestData(cfg, 'data/study-data.json');
+        if (!remote || typeof remote !== 'object') return;
+        const localSaved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        const remoteUpdated = Date.parse(remote.history?.[getLocalDateKey()]?.updatedAt || 0) || 0;
+        const localUpdated = Date.parse(localSaved?.history?.[getLocalDateKey()]?.updatedAt || 0) || 0;
+        const hasRemoteTasks = Array.isArray(remote.tasks) && remote.tasks.length > 0;
+        if (hasRemoteTasks && (remoteUpdated >= localUpdated || !localSaved)) {
+          state = {
+            ...defaultState,
+            ...remote,
+            syllabus: Array.isArray(remote.syllabus) && remote.syllabus.length ? remote.syllabus : defaultSyllabus
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          document.getElementById('syncBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Synced with GitHub';
+          if (status) status.textContent = `Auto-loaded latest data/study-data.json from ${cfg.owner}/${cfg.repo}.`;
+        }
+      } catch {
+        // Private repo without token or offline: keep local state silently
+      }
+    };
+
     renderAll();
+    autoPullGitHubOnLoad();
   });
 })();
