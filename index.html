@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahil Sindwal Study Room</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen lg:h-screen lg:overflow-hidden">
+  <div class="flex min-h-screen lg:h-screen lg:overflow-hidden">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-[#0f172a] text-slate-200 flex flex-col justify-between overflow-y-auto custom-scroll transform -translate-x-full lg:translate-x-0 transition-transform duration-200 border-r border-slate-800">
+      <div class="sidebar-rain-layer" aria-hidden="true"></div>
+      <div>
+        <!-- Brand -->
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/30">
+              <i data-lucide="graduation-cap" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <h1 class="font-bold text-sm text-white leading-tight">Sahil Sindwal</h1>
+              <p class="text-xs text-slate-400">Study Room</p>
+            </div>
+          </div>
+          <button id="closeSidebarBtn" class="lg:hidden text-slate-400 hover:text-white" aria-label="Close sidebar">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="p-3 space-y-1" id="navMenu">
+          <button data-view="dashboard" class="nav-link active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+          </button>
+          <button data-view="tasks" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="check-square" class="w-4 h-4"></i> Add Scheduled Task
+          </button>
+          <button data-view="syllabus" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="book-open" class="w-4 h-4"></i> Syllabus
+          </button>
+          <button data-view="notes" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="file-text" class="w-4 h-4"></i> Notes
+          </button>
+          <button data-view="analytics" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Study Analytics
+          </button>
+          <button data-view="pomodoro" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="timer" class="w-4 h-4"></i> Pomodoro Timer
+          </button>
+          <button data-view="timetable" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i> Time Table
+          </button>
+          <button data-view="focus-music" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="headphones" class="w-4 h-4"></i> Focus Music
+          </button>
+          <button data-view="github-sync" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="github" class="w-4 h-4"></i> GitHub DB Sync
+          </button>
+        </nav>
+
+        <!-- Sidebar Focus Music Player (Always visible under menu) -->
+        <div id="sidebarMiniPlayer" class="px-3 pt-3 pb-2">
+          <div class="p-3 rounded-xl bg-indigo-950/80 border border-indigo-500/40 shadow-lg space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[10px] uppercase tracking-wider text-indigo-300 font-bold">Focus Audio</p>
+                <p id="miniTrackTitle" class="text-xs font-semibold text-white truncate">🌧️ Heavy Rain & Canopy</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="miniPrevBtn" type="button" title="Previous Track" class="p-1.5 rounded-lg bg-slate-800/90 text-slate-200 hover:bg-slate-700 transition">
+                  <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="miniLoopBtn" type="button" title="Toggle Loop" class="p-1.5 rounded-lg bg-slate-800/90 text-emerald-400 hover:bg-slate-700 transition">
+                  <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="miniPlayPauseBtn" type="button" title="Play / Pause" class="p-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition">
+                  <i id="miniPlayPauseIcon" data-lucide="play" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="miniNextBtn" type="button" title="Next Track" class="p-1.5 rounded-lg bg-slate-800/90 text-slate-200 hover:bg-slate-700 transition">
+                  <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="miniStopBtn" type="button" title="Stop" class="p-1.5 rounded-lg bg-slate-800/90 text-rose-300 hover:bg-slate-700 transition">
+                  <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="miniEqBars" class="inline-flex items-end gap-0.5 h-3 eq-paused">
+                <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+              </span>
+              <span id="miniLoopBadge" class="text-[10px] text-emerald-300 font-medium">Loop ON</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Profile Card -->
+      <div class="p-4 border-t border-slate-800">
+        <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-800/70">
+          <div class="w-9 h-9 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center font-bold text-sm">SS</div>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-white truncate">Sahil Sindwal</p>
+            <p id="sidebarStudyHours" class="text-[11px] text-slate-400 truncate">Today: 0.0 hrs</p>
+          </div>
+        </div>
+      </div>
+    </aside></aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="flex-1 lg:ml-64 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-1 min-w-[220px]">
+          <button id="openSidebarBtn" class="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-700" aria-label="Open menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="workspace-progress-track relative flex-1 overflow-hidden rounded-xl border border-indigo-300/40 dark:border-indigo-500/30 bg-transparent px-3.5 py-1.5">
+            <div id="workspaceProgressFill" class="workspace-progress-fill" style="width: 0%;">
+              <span class="bubble"></span>
+              <span class="bubble"></span>
+              <span class="bubble"></span>
+              <span class="bubble"></span>
+              <span class="bubble"></span>
+            </div>
+            <div class="relative z-10 flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">Study Room Workspace</span>
+              <span id="workspaceProgressPct" class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <span id="syncBadge" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Only
+          </span>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          <button id="importJsonBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Load Progress
+          </button>
+          <button id="exportJsonBtn" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Save Progress
+          </button>
+          <button id="themeToggleBtn" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 transition">
+            <i id="themeIcon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+            <span id="themeLabel">Dark</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace -->
+      <main class="flex-1 min-h-0 p-4 sm:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start xl:items-stretch xl:overflow-hidden">
+        <!-- Center Column (Independent Scroll) -->
+        <section class="xl:col-span-8 space-y-6 xl:h-full xl:overflow-y-auto xl:pr-2 custom-scroll">
+          <!-- Full-Width Welcome Back Animated Progress Banner -->
+          <div class="welcome-progress-banner relative overflow-hidden rounded-2xl px-5 py-4 border border-indigo-200/70 dark:border-indigo-700/50 bg-white/90 dark:bg-slate-900/90 shadow-sm w-full">
+            <div id="welcomeProgressFill" class="welcome-progress-fill" style="width: 0%;"></div>
+            <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 id="pageTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Welcome Back, Sahil! 🎓</h2>
+                <p id="headerDateText" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5"></p>
+              </div>
+            </div>
+          </div>
+          <!-- VIEW: DASHBOARD -->
+          <div id="view-dashboard" class="space-y-6">
+            <!-- Top-Middle Overall Progress Bar Card (Zero Overlap) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                  </span>
+                  <div>
+                    <h3 class="text-sm font-bold">Today's Overall Scheduled Tasks Progress</h3>
+                    <p id="overallSummaryText" class="text-xs text-slate-500 dark:text-slate-400">0 of 0 Tasks Completed • 0 of 0 Chapters Done</p>
+                  </div>
+                </div>
+                <span id="overallPctBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-600 text-white">0% Complete</span>
+              </div>
+
+              <div class="w-full h-4 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden relative">
+                <div id="overallProgressBar" class="progress-bar-animated h-full rounded-full transition-all duration-700 ease-out" style="width: 0%;"></div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-xs text-slate-500 dark:text-slate-400">
+                <span id="overallRemainingText">Remaining: 0 Tasks</span>
+                <span id="overallNextText">Next Up: —</span>
+              </div>
+            </div>
+
+
+
+            <!-- Scheduled Task Cards Grid -->
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-base">Scheduled Task Cards</h3>
+                <span id="taskCountBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-800 font-medium">0 Tasks</span>
+              </div>
+              <div id="taskCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+          </div>
+
+          <!-- VIEW: MY TASKS (Filterable List) -->
+          <div id="view-tasks" class="hidden space-y-4">
+            <!-- Add Scheduled Task Card (Placed in My Tasks as requested) -->
+            <div class="bg-gradient-to-br from-indigo-50/70 via-white to-white dark:from-indigo-950/30 dark:via-slate-900 dark:to-slate-900 rounded-2xl border border-indigo-200/70 dark:border-indigo-900/60 p-5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                  <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                  Add Scheduled Task
+                </h3>
+                <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1">
+                  <button type="button" data-mode-btn="custom" class="modeCustomBtn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400 transition">Custom</button>
+                  <button type="button" data-mode-btn="existing" class="modeExistingBtn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition">Existing (Syllabus)</button>
+                </div>
+              </div>
+
+              <form class="taskForm space-y-4">
+                <!-- CUSTOM MODE -->
+                <div class="customTaskFields space-y-4">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-semibold mb-1.5">Subject Name</label>
+                      <input type="text" placeholder="e.g., Mathematics, Physics, Web Dev" class="subjectInput w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-semibold mb-1.5">Chapters (Add Multiple)</label>
+                      <div class="flex gap-2">
+                        <input type="text" placeholder="Type chapter & press Add" class="chapterInput flex-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        <button type="button" class="addChapterBtn px-3.5 py-2.5 rounded-xl bg-indigo-600/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600/20 text-xs font-semibold whitespace-nowrap">
+                          + Add Chapter
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Draft Chapter Chips -->
+                  <div class="draftChaptersContainer flex flex-wrap gap-2 min-h-[28px]"></div>
+                </div>
+
+                <!-- EXISTING SYLLABUS MODE -->
+                <div class="existingTaskFields hidden space-y-4">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-semibold mb-1.5">Select Subject from Syllabus</label>
+                      <select class="existingSubjectSelect w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                    </div>
+                    <div class="flex items-end">
+                      <p class="text-xs text-slate-500 dark:text-slate-400">Pick one or more chapters/sub-topics below to schedule in this task.</p>
+                    </div>
+                  </div>
+                  <div class="existingChaptersPicker max-h-56 overflow-y-auto space-y-2 p-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1.5">Start Time</label>
+                    <input type="time" value="09:00" required class="startTimeInput w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1.5">End Time</label>
+                    <input type="time" value="13:00" required class="endTimeInput w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1.5">Date</label>
+                    <input type="date" required class="dateInput w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-1">
+                  <button type="button" class="resetFormBtn px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    Reset
+                  </button>
+                  <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Save Scheduled Task
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 class="font-bold text-base">All Tasks & Chapter Checklist</h3>
+                <div class="flex gap-2">
+                  <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">All</button>
+                  <button data-filter="pending" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800">Pending</button>
+                  <button data-filter="completed" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800">Completed</button>
+                </div>
+              </div>
+              <div id="allTasksList" class="space-y-3"></div>
+            </div>
+          </div>
+
+          <!-- VIEW: SYLLABUS -->
+          <div id="view-syllabus" class="hidden space-y-5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+              <div>
+                <h3 class="font-bold text-base">Syllabus Manager</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Add new subjects, chapters, and sub-topics (e.g., Circle, Triangle inside Mensuration 3D).</p>
+              </div>
+              <form id="addSubjectForm" class="flex flex-wrap gap-2">
+                <input id="newSubjectName" type="text" required placeholder="Add new subject (e.g., Reasoning)" class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">+ Add Subject</button>
+              </form>
+            </div>
+
+            <div id="syllabusManagerList" class="space-y-4"></div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5">
+              <h4 class="font-bold text-sm mb-3">Task Progress by Subject</h4>
+              <div id="syllabusBreakdown" class="space-y-3"></div>
+            </div>
+          </div>
+
+          <!-- VIEW: NOTES -->
+          <div id="view-notes" class="hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+              <h3 class="font-bold text-base">Study Notes</h3>
+              <textarea id="notesTextarea" rows="10" placeholder="Write revision points, formulas, or key takeaways..." class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              <div class="flex justify-end">
+                <button id="saveNotesBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Save Notes</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW: ANALYTICS -->
+          <div id="view-analytics" class="hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5">
+              <h3 class="font-bold text-base mb-3">Study Analytics & Saved History</h3>
+              <div id="analyticsStats" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5"></div>
+              <div id="historyList" class="space-y-2 text-sm"></div>
+            </div>
+          </div>
+
+          <!-- VIEW: POMODORO -->
+          <div id="view-pomodoro" class="hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4">
+              <h3 class="font-bold text-lg">Pomodoro Focus Timer</h3>
+              <div id="pomoDisplay" class="text-6xl font-mono font-bold text-indigo-600 dark:text-indigo-400">25:00</div>
+              <div class="flex justify-center gap-3">
+                <button id="pomoStartBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Start</button>
+                <button id="pomoPauseBtn" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">Pause</button>
+                <button id="pomoResetBtn" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW: TIMETABLE -->
+          <div id="view-timetable" class="hidden space-y-4">
+            <div class="rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg">
+              <!-- Banner Header matching image -->
+              <div class="bg-gradient-to-br from-[#0f2342] via-[#132c52] to-[#0b1930] text-white px-6 py-6 text-center space-y-2 border-b-4 border-amber-400">
+                <div class="flex items-center justify-center gap-3">
+                  <span class="h-1 w-10 bg-teal-400 rounded-full"></span>
+                  <h3 class="text-2xl sm:text-3xl font-black tracking-wide text-amber-300">SSC CGL</h3>
+                  <span class="h-1 w-10 bg-teal-400 rounded-full"></span>
+                </div>
+                <p class="text-lg sm:text-xl font-extrabold tracking-wider uppercase">Target Study Schedule</p>
+                <div class="inline-block bg-teal-600 text-white text-xs font-bold uppercase tracking-wider px-4 py-1 rounded-sm">
+                  Mission CGL • Daily Routine & Revision Tracker
+                </div>
+                <p class="text-[11px] uppercase tracking-[0.2em] text-slate-300 pt-1">Discipline • Repetition • Revision</p>
+              </div>
+
+              <!-- Schedule Table -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead>
+                    <tr class="bg-[#132c52] text-white uppercase text-[11px] tracking-wider">
+                      <th class="py-3 px-4 border-b border-slate-700">Time</th>
+                      <th class="py-3 px-4 border-b border-slate-700">Duration</th>
+                      <th class="py-3 px-4 border-b border-slate-700">Subject / Topic</th>
+                      <th class="py-3 px-4 border-b border-slate-700">Target / Focus</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                    <tr class="bg-white dark:bg-slate-900">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">09:00 AM – 11:00 AM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">2 hr</td>
+                      <td class="py-3 px-4 font-bold">🧮 Advanced Maths</td>
+                      <td class="py-3 px-4">Revision & PYQs</td>
+                    </tr>
+                    <tr class="bg-teal-50/70 dark:bg-teal-950/25">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">11:00 AM – 11:30 AM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">30 min</td>
+                      <td class="py-3 px-4 font-bold text-teal-800 dark:text-teal-300">☕ BREAK</td>
+                      <td class="py-3 px-4">Rest & Hydrate</td>
+                    </tr>
+                    <tr class="bg-white dark:bg-slate-900">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">11:30 AM – 01:00 PM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">1.5 hr</td>
+                      <td class="py-3 px-4 font-bold">📝 Full CGL Mock + Analysis</td>
+                      <td class="py-3 px-4">60m Mock + 30m Analysis</td>
+                    </tr>
+                    <tr class="bg-white dark:bg-slate-900">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">01:00 PM – 02:00 PM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">1 hr</td>
+                      <td class="py-3 px-4 font-bold">📖 English Revision</td>
+                      <td class="py-3 px-4">OWS: 400/day | Idioms: 200/day</td>
+                    </tr>
+                    <tr class="bg-amber-50/80 dark:bg-amber-950/25">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">02:00 PM – 03:00 PM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">1 hr</td>
+                      <td class="py-3 px-4 font-bold text-amber-800 dark:text-amber-300">🍽️ LUNCH BREAK</td>
+                      <td class="py-3 px-4">Food & Re-energize</td>
+                    </tr>
+                    <tr class="bg-white dark:bg-slate-900">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">03:00 PM – 05:00 PM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">2 hr</td>
+                      <td class="py-3 px-4 font-bold">🔢 Arithmetic Maths</td>
+                      <td class="py-3 px-4">Revision & PYQs</td>
+                    </tr>
+                    <tr class="bg-teal-50/70 dark:bg-teal-950/25">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">05:00 PM – 05:30 PM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">30 min</td>
+                      <td class="py-3 px-4 font-bold text-teal-800 dark:text-teal-300">🍵 BREAK</td>
+                      <td class="py-3 px-4">Evening Break / Tea</td>
+                    </tr>
+                    <tr class="bg-white dark:bg-slate-900">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">05:30 PM – 07:00 PM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">1.5 hr</td>
+                      <td class="py-3 px-4 font-bold">📚 English Class</td>
+                      <td class="py-3 px-4">New Idioms & Synonyms Class</td>
+                    </tr>
+                    <tr class="bg-white dark:bg-slate-900">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">07:00 PM – 08:00 PM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">1 hr</td>
+                      <td class="py-3 px-4 font-bold">🧠 Reasoning</td>
+                      <td class="py-3 px-4">2–3 Sectional Mocks Daily</td>
+                    </tr>
+                    <tr class="bg-amber-50/80 dark:bg-amber-950/25">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">08:00 PM – 09:00 PM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">1 hr</td>
+                      <td class="py-3 px-4 font-bold text-amber-800 dark:text-amber-300">🍛 DINNER BREAK</td>
+                      <td class="py-3 px-4">Dinner & Wind Down</td>
+                    </tr>
+                    <tr class="bg-white dark:bg-slate-900">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">09:00 PM – 10:00 PM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">1 hr</td>
+                      <td class="py-3 px-4 font-bold">📘 English Grammar</td>
+                      <td class="py-3 px-4">15 Rules/Day (Out of 120 Rules)</td>
+                    </tr>
+                    <tr class="bg-white dark:bg-slate-900">
+                      <td class="py-3 px-4 font-semibold whitespace-nowrap">10:00 PM – 12:00 AM</td>
+                      <td class="py-3 px-4 whitespace-nowrap">2 hr</td>
+                      <td class="py-3 px-4 font-bold">🏛️ GS – Polity</td>
+                      <td class="py-3 px-4">2 Class Videos / Day • (SUNDAY: GS REVISION DAY)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Sunday Rule Footer -->
+              <div class="p-4 bg-amber-50/90 dark:bg-amber-950/30 border-t border-amber-200 dark:border-amber-800 text-center space-y-1.5">
+                <p class="text-xs sm:text-sm font-extrabold tracking-wider text-amber-900 dark:text-amber-200">
+                  ★ SUNDAY RULE: FULL GS REVISION DAY ★
+                </p>
+                <p class="text-xs text-slate-700 dark:text-slate-300">
+                  Polity Backlog • Static GS • Notes Revision • Rapid Recall
+                </p>
+                <p class="text-xs font-bold text-slate-900 dark:text-white pt-1">
+                  Total Study: 12.5 Hours | Total Break: 2.5 Hours
+                </p>
+                <p class="text-[11px] italic text-slate-500 dark:text-slate-400">
+                  Consistent efforts lead to exceptional results. Let's clear CGL!
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW: FOCUS MUSIC -->
+          <div id="view-focus-music" class="hidden space-y-5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="font-bold text-lg flex items-center gap-2">
+                    <i data-lucide="headphones" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                    Focus Music & Ambient Soundscapes
+                  </h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Built-in synthesized wildlife, rain, forest, and deep focus tracks with seamless loop support.
+                  </p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="musicLoopToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white shadow-sm transition">
+                    <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                    <span id="musicLoopLabel">Loop: ON</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Active Player Deck -->
+              <div class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white border border-indigo-500/30 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div id="musicArtIcon" class="w-12 h-12 rounded-xl bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center text-2xl shrink-0">🌧️</div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span id="musicStatusPill" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-700 text-slate-200">Idle</span>
+                        <span id="musicEqWrap" class="hidden items-end gap-0.5 h-3.5">
+                          <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+                        </span>
+                      </div>
+                      <h4 id="musicActiveTitle" class="text-base font-bold truncate mt-1">Select a Focus Track Below</h4>
+                      <p id="musicActiveDesc" class="text-xs text-slate-300 truncate">Wildlife & rain soundscapes ready for deep study</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <select id="musicTrackSelect" aria-label="Change Focus Track" class="px-3 py-2 rounded-xl bg-slate-800/90 border border-indigo-400/30 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                      <option value="rain_forest">🌧️ Heavy Rain & Canopy</option>
+                      <option value="wildlife_dawn">🦉 Wildlife Dawn Forest</option>
+                      <option value="thunder_cabin">⛈️ Distant Thunder & Drizzle</option>
+                      <option value="river_wild">🌊 Wild River Stream</option>
+                      <option value="brown_focus">🎧 Deep Brown Noise</option>
+                      <option value="night_crickets">🌙 Midnight Crickets & Wind</option>
+                    </select>
+                    <button id="musicPrevBtn" type="button" title="Previous Track" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                      <i data-lucide="skip-back" class="w-4 h-4"></i>
+                    </button>
+                    <button id="musicPlayPauseBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                      <i id="musicPlayPauseIcon" data-lucide="play" class="w-4 h-4"></i>
+                      <span id="musicPlayPauseLabel">Play</span>
+                    </button>
+                    <button id="musicNextBtn" type="button" title="Next Track" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                      <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                    </button>
+                    <button id="musicStopBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+                      <i data-lucide="square" class="w-3.5 h-3.5"></i> Stop
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-3 pt-1">
+                  <i data-lucide="volume-2" class="w-4 h-4 text-indigo-300 shrink-0"></i>
+                  <input id="musicVolumeSlider" type="range" min="0" max="100" value="65" class="w-full accent-indigo-500 cursor-pointer" />
+                  <span id="musicVolumeVal" class="text-xs font-mono text-indigo-200 w-10 text-right">65%</span>
+                </div>
+              </div>
+
+              <!-- Track Cards Grid -->
+              <div id="focusTracksGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+            </div>
+          </div>
+
+          <!-- VIEW: GITHUB DB SYNC -->
+          <div id="view-github-sync" class="hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+              <div>
+                <h3 class="font-bold text-base">GitHub Repo Database Sync (Daily JSON Backup)</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Saves your daily tasks, chapters, notes, and study time directly into <code>data/study-data.json</code> and <code>data/history/YYYY-MM-DD.json</code> in your GitHub repository via the GitHub Contents API.
+                </p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">GitHub Owner (Username)</label>
+                  <input id="ghOwner" type="text" placeholder="e.g., sahilsindwal" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Repository Name</label>
+                  <input id="ghRepo" type="text" placeholder="e.g., sahil-sindwal-study-room" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Branch</label>
+                  <input id="ghBranch" type="text" value="main" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Fine-Grained PAT (Contents: Read/Write)</label>
+                  <input id="ghToken" type="password" placeholder="github_pat_..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2.5">
+                <button id="saveGhConfigBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Save Config</button>
+                <button id="pullGhBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-semibold">Load From GitHub</button>
+                <button id="pushGhBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Save Today's Data to GitHub</button>
+              </div>
+              <p id="ghStatusMsg" class="text-xs text-slate-500 dark:text-slate-400"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Sidebar (Live Panels - Independent Scroll) -->
+        <aside class="xl:col-span-4 space-y-6 xl:h-full xl:overflow-y-auto xl:pl-1 xl:pr-2 custom-scroll">
+          <!-- Time Saved & Overall Scheduled Time Cards -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-white dark:from-emerald-500/20 dark:via-emerald-950/30 dark:to-slate-900 rounded-2xl border border-emerald-300/70 dark:border-emerald-700/60 p-3.5 shadow-sm">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Time Saved</span>
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+              </div>
+              <p id="timeSavedValue" class="text-lg font-extrabold font-mono text-slate-900 dark:text-white leading-tight">0m</p>
+              <p id="timeSavedSub" class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">0 completed tasks</p>
+            </div>
+
+            <div class="bg-gradient-to-br from-indigo-500/15 via-indigo-500/5 to-white dark:from-indigo-500/20 dark:via-indigo-950/30 dark:to-slate-900 rounded-2xl border border-indigo-300/70 dark:border-indigo-700/60 p-3.5 shadow-sm">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Total Planned</span>
+                <i data-lucide="clock-3" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i>
+              </div>
+              <p id="overallPlannedTimeValue" class="text-lg font-extrabold font-mono text-slate-900 dark:text-white leading-tight">0h 0m</p>
+              <p id="overallPlannedTimeSub" class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">All scheduled tasks</p>
+            </div>
+          </div>
+
+          <!-- Live Clock & Session Timer -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-bold text-sm">Live Study Timer & Clock</h3>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span> LIVE
+              </span>
+            </div>
+            <div id="liveClock" class="text-3xl font-mono font-bold tracking-tight">--:--:-- --</div>
+            <div class="mt-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <p class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Active Session (Time Left)</p>
+              <p id="activeTaskLabel" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 truncate mt-0.5">No task started</p>
+              <div class="flex items-center justify-between mt-2">
+                <span id="sessionTimerDisplay" class="text-2xl font-mono font-bold">00:00:00</span>
+                <button id="stopSessionBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold hidden">Stop & Save</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Today's Time Schedule -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <h3 class="font-bold text-sm mb-3">Today's Time Schedule</h3>
+            <div id="timelineContainer" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Mini Calendar & Donut Stats -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h3 id="calendarMonthLabel" class="font-bold text-sm">Calendar</h3>
+              </div>
+              <div id="miniCalendar" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-center gap-4">
+              <svg viewBox="0 0 100 100" class="w-24 h-24 shrink-0 -rotate-90">
+                <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="12" />
+                <circle id="donutRing" cx="50" cy="50" r="38" fill="none" stroke="#4f46e5" stroke-width="12" stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="238.76" class="transition-all duration-700" />
+              </svg>
+              <div>
+                <p id="donutPctText" class="text-2xl font-bold">0%</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Chapters Completion Stats</p>
+                <p id="donutDetailText" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 mt-1">0 / 0 done</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/github-db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

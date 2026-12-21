@@ -1,0 +1,101 @@
+const GitHubDB = (() => {
+  const CONFIG_KEY = 'sahil_study_gh_config_v1';
+
+  function getConfig() {
+    try {
+      return JSON.parse(localStorage.getItem(CONFIG_KEY)) || {
+        owner: '',
+        repo: '',
+        branch: 'main',
+        token: ''
+      };
+    } catch {
+      return { owner: '', repo: '', branch: 'main', token: '' };
+    }
+  }
+
+  function saveConfig(cfg) {
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+  }
+
+  function toBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  }
+
+  function fromBase64Utf8(b64) {
+    const binary = atob(b64.replace(/\n/g, ''));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder().decode(bytes);
+  }
+
+  async function getFileSha(cfg, path) {
+    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}?ref=${cfg.branch}`;
+    const res = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        Accept: 'application/vnd.github+json'
+      }
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`GitHub GET failed (${res.status})`);
+    const json = await res.json();
+    return json.sha;
+  }
+
+  async function putFile(cfg, path, contentObj, message) {
+    const sha = await getFileSha(cfg, path);
+    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`;
+    const body = {
+      message,
+      content: toBase64Utf8(JSON.stringify(contentObj, null, 2)),
+      branch: cfg.branch
+    };
+    if (sha) body.sha = sha;
+
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`GitHub PUT failed (${res.status}): ${errText}`);
+    }
+    return res.json();
+  }
+
+  async function pullLatestData(cfg) {
+    const path = 'data/study-data.json';
+    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}?ref=${cfg.branch}`;
+    const res = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        Accept: 'application/vnd.github+json'
+      }
+    });
+    if (!res.ok) throw new Error(`Could not load study-data.json (${res.status})`);
+    const json = await res.json();
+    return JSON.parse(fromBase64Utf8(json.content));
+  }
+
+  async function pushDailySnapshot(cfg, payload) {
+    const dateKey = new Date().toISOString().slice(0, 10);
+    await putFile(cfg, 'data/study-data.json', payload, `chore: sync latest study room data (${dateKey})`);
+    await putFile(cfg, `data/history/${dateKey}.json`, payload, `chore: save daily study log for ${dateKey}`);
+    return dateKey;
+  }
+
+  return { getConfig, saveConfig, pullLatestData, pushDailySnapshot };
+})();

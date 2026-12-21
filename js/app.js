@@ -1,0 +1,1962 @@
+(() => {
+  const STORAGE_KEY = 'sahil_study_room_state_v2';
+  const THEME_KEY = 'sahil_study_room_theme_v1';
+
+  const defaultSyllabus = [
+    {
+      id: 'sub_adv_math',
+      name: 'Advanced Math',
+      chapters: [
+        { id: 'adv_1', title: 'Mensuration 3D', subtopics: [] },
+        { id: 'adv_2', title: 'Geometry', subtopics: [] },
+        { id: 'adv_3', title: 'Coordinate Geometry', subtopics: [] },
+        { id: 'adv_4', title: 'Trigonometry', subtopics: [] },
+        { id: 'adv_5', title: 'Height and Distance', subtopics: [] },
+        { id: 'adv_6', title: 'Algebra', subtopics: [] }
+      ]
+    },
+    {
+      id: 'sub_arith_math',
+      name: 'Arithmetic Math',
+      chapters: [
+        { id: 'ari_1', title: 'Time Speed and Distance', subtopics: [] },
+        { id: 'ari_2', title: 'Train', subtopics: [] },
+        { id: 'ari_3', title: 'Boat and Stream', subtopics: [] },
+        { id: 'ari_4', title: 'Time and Work', subtopics: [] },
+        { id: 'ari_5', title: 'Work and Wages', subtopics: [] },
+        { id: 'ari_6', title: 'Pipe and Cistern', subtopics: [] },
+        { id: 'ari_7', title: 'Ratio', subtopics: [] },
+        { id: 'ari_8', title: 'Proportion', subtopics: [] },
+        { id: 'ari_9', title: 'Ages', subtopics: [] },
+        { id: 'ari_10', title: 'Partnership', subtopics: [] },
+        { id: 'ari_11', title: 'Mixture and Alligation', subtopics: [] },
+        { id: 'ari_12', title: 'Percentage', subtopics: [] },
+        { id: 'ari_13', title: 'Profit and Loss', subtopics: [] },
+        { id: 'ari_14', title: 'Discount', subtopics: [] },
+        { id: 'ari_15', title: 'Simple Interest', subtopics: [] },
+        { id: 'ari_16', title: 'Compound Interest', subtopics: [] }
+      ]
+    },
+    {
+      id: 'sub_english',
+      name: 'English Syllabus',
+      chapters: [
+        { id: 'eng_1', title: 'OWS (400 per day)', subtopics: [] },
+        { id: 'eng_2', title: 'Synonyms', subtopics: [] },
+        { id: 'eng_3', title: 'Idioms', subtopics: [] },
+        { id: 'eng_4', title: '120 Rules of Grammar', subtopics: [] }
+      ]
+    },
+    {
+      id: 'sub_gs_polity',
+      name: 'GS - Polity',
+      chapters: [
+        { id: 'pol_1', title: 'Making of Constitution', subtopics: [] },
+        { id: 'pol_2', title: 'Source and Feature', subtopics: [] },
+        { id: 'pol_3', title: 'Preamble', subtopics: [] },
+        { id: 'pol_4', title: 'Part 1 - Union and its Territory', subtopics: [] },
+        { id: 'pol_5', title: 'Part 2 - Citizenship', subtopics: [] },
+        { id: 'pol_6', title: 'Part 3 - Fundamental Rights', subtopics: [] },
+        { id: 'pol_7', title: 'Part 4 - DPSP', subtopics: [] },
+        { id: 'pol_8', title: 'Part 4A - Fundamental Duties', subtopics: [] }
+      ]
+    }
+  ];
+
+  const defaultState = {
+    syllabus: defaultSyllabus,
+    tasks: [
+      {
+        id: 't1',
+        subject: 'Advanced Math',
+        startTime: '09:00',
+        endTime: '11:00',
+        date: new Date().toISOString().slice(0, 10),
+        chapters: [
+          { id: 'c1', title: 'Mensuration 3D', done: false },
+          { id: 'c2', title: 'Geometry', done: false }
+        ]
+      }
+    ],
+    notes: 'Focus on Mensuration 3D formulas and Polity notes.',
+    studySecondsToday: 0,
+    history: {}
+  };
+
+  let state = loadState();
+  let taskAddMode = 'custom'; // 'custom' | 'existing'
+  let draftChapters = [];
+  let activeTaskId = null;
+  let isPaused = false;
+  let remainingSeconds = 0; // Countdown timer
+  let sessionInterval = null;
+  let currentFilter = 'all';
+  let selectedSyllabusSubjectId = null;
+  let editingTaskId = null;
+  let selectedDate = new Date().toISOString().slice(0, 10);
+
+  // Pomodoro state
+  let pomoSeconds = 25 * 60;
+  let pomoInterval = null;
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (!saved) return structuredClone(defaultState);
+      return {
+        ...defaultState,
+        ...saved,
+        syllabus: Array.isArray(saved.syllabus) && saved.syllabus.length ? saved.syllabus : structuredClone(defaultSyllabus)
+      };
+    } catch {
+      return structuredClone(defaultState);
+    }
+  }
+
+  function saveState() {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    state.history = state.history || {};
+    state.history[todayKey] = {
+      date: todayKey,
+      tasks: state.tasks,
+      studySeconds: state.studySecondsToday,
+      updatedAt: new Date().toISOString()
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function applyTheme(theme) {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+      document.getElementById('themeLabel').textContent = 'Light';
+      document.getElementById('themeIcon').setAttribute('data-lucide', 'sun');
+    } else {
+      root.classList.remove('dark');
+      document.getElementById('themeLabel').textContent = 'Dark';
+      document.getElementById('themeIcon').setAttribute('data-lucide', 'moon');
+    }
+    localStorage.setItem(THEME_KEY, theme);
+    lucide.createIcons();
+  }
+
+  function getTaskDurationSeconds(task) {
+    if (!task?.startTime || !task?.endTime) return 3600;
+    const [sh, sm] = task.startTime.split(':').map(Number);
+    const [eh, em] = task.endTime.split(':').map(Number);
+    let diffMin = (eh * 60 + em) - (sh * 60 + sm);
+    if (diffMin <= 0) diffMin += 24 * 60; // overnight slot support
+    return diffMin * 60;
+  }
+
+  function formatTime12(hhmm) {
+    if (!hhmm) return '';
+    const [h, m] = hhmm.split(':').map(Number);
+    const period = h >= 12 ? 'PM' : 'AM';
+    const hour12 = h % 12 === 0 ? 12 : h % 12;
+    return `${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${period}`;
+  }
+
+  function formatHMS(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec));
+    const h = String(Math.floor(s / 3600)).padStart(2, '0');
+    const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    const sec = String(s % 60).padStart(2, '0');
+    return `${h}:${m}:${sec}`;
+  }
+
+  function getTasksForSelectedDate() {
+    return state.tasks.filter(t => (t.date || '') === selectedDate);
+  }
+
+  function taskProgress(task) {
+    const total = task.chapters.length;
+    if (!total) return { done: 0, total: 0, pct: 0, completed: false };
+    const done = task.chapters.filter(c => c.done).length;
+    const pct = Math.round((done / total) * 100);
+    return { done, total, pct, completed: done === total };
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function scrollToSyllabusDetail() {
+    const panel = document.getElementById('syllabusDetailPanel');
+    if (!panel) return;
+
+    const header = document.querySelector('header');
+    const headerOffset = (header ? header.getBoundingClientRect().height : 72) + 16;
+
+    // Find nearest scrollable ancestor if any, otherwise window
+    let scrollParent = panel.parentElement;
+    while (scrollParent && scrollParent !== document.body && scrollParent !== document.documentElement) {
+      const style = window.getComputedStyle(scrollParent);
+      const overflowY = style.overflowY;
+      if ((overflowY === 'auto' || overflowY === 'scroll') && scrollParent.scrollHeight > scrollParent.clientHeight) {
+        const pRect = scrollParent.getBoundingClientRect();
+        const elRect = panel.getBoundingClientRect();
+        const targetTop = scrollParent.scrollTop + (elRect.top - pRect.top) - headerOffset;
+        scrollParent.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+        return;
+      }
+      scrollParent = scrollParent.parentElement;
+    }
+
+    const absTop = panel.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) - headerOffset;
+    window.scrollTo({ top: Math.max(0, absTop), behavior: 'smooth' });
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function formatDurationShort(totalSec) {
+    const sign = totalSec < 0 ? '-' : '';
+    const s = Math.abs(Math.floor(totalSec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    if (h > 0) return `${sign}${h}h ${m}m`;
+    return `${sign}${m}m`;
+  }
+
+  function renderTimeSummaryCards() {
+    const savedEl = document.getElementById('timeSavedValue');
+    const savedSubEl = document.getElementById('timeSavedSub');
+    const plannedEl = document.getElementById('overallPlannedTimeValue');
+    const plannedSubEl = document.getElementById('overallPlannedTimeSub');
+    if (!savedEl || !plannedEl) return;
+
+    let totalPlannedSec = 0;
+    let totalSavedSec = 0;
+    let completedCount = 0;
+
+    state.tasks.forEach(task => {
+      const plannedSec = getTaskDurationSeconds(task);
+      totalPlannedSec += plannedSec;
+      const p = taskProgress(task);
+      if (p.completed) {
+        completedCount++;
+        const spentSec = Number(task.elapsedSeconds || 0);
+        if (spentSec > 0) {
+          totalSavedSec += (plannedSec - spentSec);
+        }
+      }
+    });
+
+    plannedEl.textContent = formatDurationShort(totalPlannedSec);
+    if (plannedSubEl) plannedSubEl.textContent = `${state.tasks.length} scheduled tasks`;
+
+    if (totalSavedSec >= 0) {
+      savedEl.textContent = `+${formatDurationShort(totalSavedSec)}`;
+      savedEl.className = 'text-lg font-extrabold font-mono text-emerald-700 dark:text-emerald-300 leading-tight';
+    } else {
+      savedEl.textContent = formatDurationShort(totalSavedSec);
+      savedEl.className = 'text-lg font-extrabold font-mono text-amber-600 dark:text-amber-300 leading-tight';
+    }
+    if (savedSubEl) {
+      savedSubEl.textContent = completedCount ? `${completedCount} done • time earned` : 'Complete a task to earn';
+    }
+  }
+
+
+  // --- FOCUS MUSIC ENGINE (Wildlife, Rain, Forest, Deep Focus) ---
+  const FOCUS_TRACKS = [
+    { id: 'rain_forest', icon: '🌧️', title: 'Heavy Rain & Canopy', tag: 'Rain', desc: 'Soft monsoon rain hitting dense leaves for calm focus', type: 'rain' },
+    { id: 'wildlife_dawn', icon: '🦉', title: 'Wildlife Dawn Forest', tag: 'Wildlife', desc: 'Gentle birdsong, distant forest breeze & nature ambience', type: 'wildlife' },
+    { id: 'thunder_cabin', icon: '⛈️', title: 'Distant Thunder & Drizzle', tag: 'Rain + Ambience', desc: 'Low rolling thunder with steady study drizzle', type: 'thunder' },
+    { id: 'river_wild', icon: '🌊', title: 'Wild River Stream', tag: 'Nature', desc: 'Continuous flowing mountain stream for long sessions', type: 'river' },
+    { id: 'brown_focus', icon: '🎧', title: 'Deep Brown Noise', tag: 'Focus', desc: 'Warm low-frequency masking noise for exam prep', type: 'brown' },
+    { id: 'night_crickets', icon: '🌙', title: 'Midnight Crickets & Wind', tag: 'Wildlife', desc: 'Late-night wildlife chirping with soft air flow', type: 'crickets' }
+  ];
+
+  let audioCtx = null;
+  let masterGain = null;
+  let activeAudioNodes = [];
+  let chirpTimer = null;
+  let thunderTimer = null;
+  let currentTrackId = null;
+  let musicPlaying = false;
+  let musicLoop = true;
+  let musicVolume = 0.65;
+
+  function stopAudioGraph() {
+    if (chirpTimer) { clearInterval(chirpTimer); chirpTimer = null; }
+    if (thunderTimer) { clearInterval(thunderTimer); thunderTimer = null; }
+    activeAudioNodes.forEach(n => {
+      try { n.stop?.(); } catch {}
+      try { n.disconnect?.(); } catch {}
+    });
+    activeAudioNodes = [];
+  }
+
+  function createNoiseBuffer(ctx, seconds = 3) {
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < data.length; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (lastOut + 0.04 * white) / 1.04;
+      lastOut = data[i];
+      data[i] *= 2.5;
+    }
+    return buffer;
+  }
+
+  function triggerBirdChirp(ctx, dest, highPitch = false) {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const baseFreq = highPitch ? (2400 + Math.random() * 1400) : (1500 + Math.random() * 900);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * (1.15 + Math.random() * 0.25), now + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.9, now + 0.18);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.045, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+
+  function triggerThunder(ctx, dest) {
+    const now = ctx.currentTime;
+    const buf = createNoiseBuffer(ctx, 2.5);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(140, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.35, now + 0.4);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(dest);
+    src.start(now);
+    setTimeout(() => {
+      try { src.stop(); src.disconnect(); } catch {}
+    }, 2500);
+  }
+
+  function startTrackAudio(track) {
+    stopAudioGraph();
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioCtx) audioCtx = new AudioContextClass();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = musicVolume;
+    masterGain.connect(audioCtx.destination);
+
+    const noiseBuf = createNoiseBuffer(audioCtx, 4);
+    const noiseSrc = audioCtx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    noiseSrc.loop = musicLoop;
+    noiseSrc.onended = () => {
+      if (!musicLoop && musicPlaying && currentTrackId === track.id) {
+        musicPlaying = false;
+        renderFocusMusicUI();
+      }
+    };
+
+    const filter = audioCtx.createBiquadFilter();
+    if (track.type === 'rain') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 1100;
+      filter.Q.value = 0.7;
+    } else if (track.type === 'river') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 650;
+    } else if (track.type === 'brown') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 280;
+    } else if (track.type === 'thunder') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 900;
+      thunderTimer = setInterval(() => {
+        if (musicPlaying && Math.random() > 0.45) triggerThunder(audioCtx, masterGain);
+      }, 4500);
+    } else if (track.type === 'wildlife') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 500;
+      filter.Q.value = 0.5;
+      chirpTimer = setInterval(() => {
+        if (musicPlaying && Math.random() > 0.35) triggerBirdChirp(audioCtx, masterGain, false);
+      }, 1400);
+    } else if (track.type === 'crickets') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 320;
+      chirpTimer = setInterval(() => {
+        if (musicPlaying) triggerBirdChirp(audioCtx, masterGain, true);
+      }, 650);
+    }
+
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.value = (track.type === 'wildlife' || track.type === 'crickets') ? 0.25 : 0.7;
+
+    noiseSrc.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(masterGain);
+    noiseSrc.start();
+    activeAudioNodes.push(noiseSrc);
+  }
+
+  function renderFocusMusicUI() {
+    const track = FOCUS_TRACKS.find(t => t.id === currentTrackId) || null;
+    const miniPlayer = document.getElementById('sidebarMiniPlayer');
+    const miniTitle = document.getElementById('miniTrackTitle');
+    const miniIcon = document.getElementById('miniPlayPauseIcon');
+    const miniEq = document.getElementById('miniEqBars');
+    const miniLoopBadge = document.getElementById('miniLoopBadge');
+
+    if (miniPlayer) {
+      const displayTrack = track || FOCUS_TRACKS[0];
+      miniPlayer.classList.remove('hidden');
+      if (miniTitle) miniTitle.textContent = `${displayTrack.icon} ${displayTrack.title}`;
+      if (miniIcon) miniIcon.setAttribute('data-lucide', musicPlaying ? 'pause' : 'play');
+      if (miniEq) miniEq.classList.toggle('eq-paused', !musicPlaying);
+      if (miniLoopBadge) miniLoopBadge.textContent = musicLoop ? 'Loop ON' : 'Loop OFF';
+    }
+
+    const art = document.getElementById('musicArtIcon');
+    const titleEl = document.getElementById('musicActiveTitle');
+    const descEl = document.getElementById('musicActiveDesc');
+    const pill = document.getElementById('musicStatusPill');
+    const eqWrap = document.getElementById('musicEqWrap');
+    const playIcon = document.getElementById('musicPlayPauseIcon');
+    const playLabel = document.getElementById('musicPlayPauseLabel');
+    const loopBtn = document.getElementById('musicLoopToggleBtn');
+    const loopLabel = document.getElementById('musicLoopLabel');
+
+    const selectEl = document.getElementById('musicTrackSelect');
+    if (selectEl) {
+      selectEl.value = currentTrackId || FOCUS_TRACKS[0].id;
+    }
+    if (track) {
+      if (art) art.textContent = track.icon;
+      if (titleEl) titleEl.textContent = track.title;
+      if (descEl) descEl.textContent = track.desc;
+    }
+    if (pill) {
+      pill.textContent = musicPlaying ? 'Playing' : (track ? 'Paused' : 'Idle');
+      pill.className = `text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+        musicPlaying ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-200'
+      }`;
+    }
+    if (eqWrap) {
+      eqWrap.classList.toggle('hidden', !track);
+      eqWrap.classList.toggle('inline-flex', !!track);
+      eqWrap.classList.toggle('eq-paused', !musicPlaying);
+    }
+    if (playIcon) playIcon.setAttribute('data-lucide', musicPlaying ? 'pause' : 'play');
+    if (playLabel) playLabel.textContent = musicPlaying ? 'Pause' : 'Play';
+    if (loopLabel) loopLabel.textContent = musicLoop ? 'Loop: ON' : 'Loop: OFF';
+    if (loopBtn) {
+      loopBtn.className = `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition ${
+        musicLoop ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+      }`;
+    }
+
+    const grid = document.getElementById('focusTracksGrid');
+    if (grid) {
+      grid.innerHTML = FOCUS_TRACKS.map(t => {
+        const isCurrent = t.id === currentTrackId;
+        const isActivePlay = isCurrent && musicPlaying;
+        return `
+          <div class="p-4 rounded-2xl border transition flex items-center justify-between gap-3 ${
+            isCurrent
+              ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/35'
+              : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/50 hover:border-indigo-400'
+          }">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-xl shrink-0">${t.icon}</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <p class="text-sm font-bold truncate">${escapeHtml(t.title)}</p>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-semibold">${t.tag}</span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(t.desc)}</p>
+              </div>
+            </div>
+            <button type="button" data-play-track="${t.id}" class="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+              isActivePlay
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+            }">
+              <i data-lucide="${isActivePlay ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i>
+              ${isActivePlay ? 'Pause' : 'Play'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+    lucide.createIcons();
+  }
+
+  function playFocusTrack(trackId) {
+    const track = FOCUS_TRACKS.find(t => t.id === trackId);
+    if (!track) return;
+    if (currentTrackId === trackId && musicPlaying) {
+      musicPlaying = false;
+      stopAudioGraph();
+      renderFocusMusicUI();
+      return;
+    }
+    currentTrackId = trackId;
+    musicPlaying = true;
+    startTrackAudio(track);
+    renderFocusMusicUI();
+  }
+
+  function stopFocusMusic() {
+    stopAudioGraph();
+    currentTrackId = null;
+    musicPlaying = false;
+    renderFocusMusicUI();
+  }
+
+  function renderAll() {
+    renderHeaderAndSidebar();
+    renderDraftChapters();
+    renderExistingPicker();
+    renderOverallProgress();
+    renderTaskCards();
+    renderAllTasksView();
+    renderSyllabusManager();
+    renderSyllabusBreakdown();
+    renderTimeline();
+    renderMiniCalendar();
+    renderDonutStats();
+    renderAnalyticsView();
+    renderTimeSummaryCards();
+    lucide.createIcons();
+  }
+
+  function renderHeaderAndSidebar() {
+    const now = new Date();
+    document.getElementById('headerDateText').textContent = now.toLocaleDateString('en-US', {
+      weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'
+    });
+    const hours = (state.studySecondsToday / 3600).toFixed(1);
+    const sbHoursEl = document.getElementById('sidebarStudyHours');
+    if (sbHoursEl) sbHoursEl.textContent = `Today: ${hours} hrs`;
+    document.getElementById('notesTextarea').value = state.notes || '';
+  }
+
+  function renderDraftChapters() {
+    const containers = document.querySelectorAll('.draftChaptersContainer');
+    containers.forEach(container => {
+      if (!draftChapters.length) {
+        container.innerHTML = '<span class="text-[11px] text-slate-400">No chapters added yet.</span>';
+        return;
+      }
+      container.innerHTML = draftChapters.map((ch, idx) => `
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200">
+          ${escapeHtml(ch)}
+          <button type="button" data-remove-draft="${idx}" class="hover:text-rose-600 font-bold">×</button>
+        </span>
+      `).join('');
+    });
+  }
+
+  function renderExistingPicker() {
+    const selects = document.querySelectorAll('.existingSubjectSelect');
+    if (!selects.length) return;
+
+    selects.forEach(select => {
+      const card = select.closest('.rounded-2xl') || document;
+      const picker = card.querySelector('.existingChaptersPicker');
+      if (!picker) return;
+
+      const prevVal = select.value;
+      select.innerHTML = state.syllabus.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+      if (prevVal && state.syllabus.some(s => s.id === prevVal)) {
+        select.value = prevVal;
+      }
+
+      const subj = state.syllabus.find(s => s.id === select.value);
+      if (!subj || !subj.chapters.length) {
+        picker.innerHTML = '<p class="text-[11px] text-slate-400">No chapters in this subject yet. Add them in Syllabus tab.</p>';
+        return;
+      }
+
+      picker.innerHTML = subj.chapters.map(ch => `
+        <div class="p-1.5 rounded-lg border border-slate-700/40 dark:border-slate-800 space-y-1">
+          <label class="flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer">
+            <input type="checkbox" class="existing-topic-cb rounded accent-indigo-600" data-chapter="${escapeHtml(ch.title)}" data-subtopic="" value="${escapeHtml(ch.title)}" />
+            <span>${escapeHtml(ch.title)}</span>
+          </label>
+          ${(ch.subtopics && ch.subtopics.length) ? `
+            <div class="pl-4 flex flex-wrap gap-1.5">
+              ${ch.subtopics.map(st => `
+                <label class="inline-flex items-center gap-1 text-[10px] bg-slate-800/70 text-slate-200 px-2 py-0.5 rounded-full cursor-pointer">
+                  <input type="checkbox" class="existing-topic-cb rounded accent-indigo-600" data-chapter="${escapeHtml(ch.title)}" data-subtopic="${escapeHtml(st)}" value="${escapeHtml(ch.title + ' → ' + st)}" />
+                  <span>${escapeHtml(st)}</span>
+                </label>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    });
+  }
+
+  function renderOverallProgress() {
+    const tasks = getTasksForSelectedDate();
+    const totalTasks = tasks.length;
+    let completedTasks = 0;
+    let totalChapters = 0;
+    let doneChapters = 0;
+
+    tasks.forEach(t => {
+      const p = taskProgress(t);
+      totalChapters += p.total;
+      doneChapters += p.done;
+      if (p.completed) completedTasks++;
+    });
+
+    const pct = totalChapters > 0 ? Math.round((doneChapters / totalChapters) * 100) : 0;
+    document.getElementById('overallSummaryText').textContent =
+      `${completedTasks} of ${totalTasks} Tasks Completed • ${doneChapters} of ${totalChapters} Chapters Done`;
+    document.getElementById('overallPctBadge').textContent = `${pct}% Complete`;
+    document.getElementById('overallProgressBar').style.width = `${pct}%`;
+    const welcomeFill = document.getElementById('welcomeProgressFill');
+    if (welcomeFill) welcomeFill.style.width = `${pct}%`;
+    const wsFill = document.getElementById('workspaceProgressFill');
+    if (wsFill) wsFill.style.width = `${pct}%`;
+    const wsPct = document.getElementById('workspaceProgressPct');
+    if (wsPct) wsPct.textContent = `${pct}%`;
+    document.getElementById('overallRemainingText').textContent = `Remaining: ${totalTasks - completedTasks} Tasks`;
+
+    const nextTask = tasks.find(t => !taskProgress(t).completed);
+    document.getElementById('overallNextText').textContent = nextTask
+      ? `Next Up: ${nextTask.subject} (${formatTime12(nextTask.startTime)})`
+      : 'Next Up: All tasks completed!';
+  }
+
+  function renderTaskCards() {
+    const grid = document.getElementById('taskCardsGrid');
+    const dayTasks = getTasksForSelectedDate();
+    document.getElementById('taskCountBadge').textContent = `${dayTasks.length} Tasks (${selectedDate})`;
+
+    if (!dayTasks.length) {
+      grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-400">No scheduled tasks for ${selectedDate}. Add one for this date!</div>`;
+      return;
+    }
+
+    grid.innerHTML = dayTasks.map(task => {
+      const p = taskProgress(task);
+      const isThisTaskActive = activeTaskId === task.id;
+      const isRunning = isThisTaskActive && !isPaused;
+      const isThisPaused = isThisTaskActive && isPaused;
+      const durationHrs = (getTaskDurationSeconds(task) / 3600).toFixed(1).replace(/\.0$/, '');
+
+      const startBtnClass = isRunning
+        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+        : isThisPaused
+          ? 'bg-rose-600 hover:bg-rose-700 text-white'
+          : 'bg-indigo-600 hover:bg-indigo-700 text-white';
+      const startBtnLabel = isRunning ? 'Pause' : isThisPaused ? 'Resume' : 'Start Now';
+      const startBtnIcon = isRunning ? 'pause' : 'play';
+      const cardClass = p.completed
+        ? 'task-card-completed'
+        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800';
+
+      return `
+        <article class="relative overflow-hidden rounded-2xl border p-5 shadow-sm transition ${cardClass}">
+          <div class="pointer-events-none select-none absolute -right-2 -bottom-3 text-6xl font-black uppercase tracking-tighter text-slate-900/[0.04] dark:text-white/[0.04]">
+            ${escapeHtml(task.subject)}
+          </div>
+
+          <div class="relative z-10 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                  ${escapeHtml(task.subject)}
+                </h4>
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                p.completed
+                  ? 'bg-emerald-600 text-white'
+                  : isRunning
+                    ? 'bg-emerald-500 text-white'
+                    : isThisPaused
+                      ? 'bg-rose-500 text-white'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+              }">
+                ${p.completed ? 'COMPLETED' : isRunning ? 'RUNNING' : isThisPaused ? 'PAUSED' : 'SCHEDULED'}
+              </span>
+            </div>
+
+            <div class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-3 gap-y-1">
+              <span>🕒 ${formatTime12(task.startTime)} - ${formatTime12(task.endTime)} (${durationHrs}h)</span>
+              <span>📅 ${task.date}</span>
+            </div>
+
+            ${isThisTaskActive ? `
+              <div class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-900/5 dark:bg-white/5 inline-flex items-center gap-1.5">
+                ⏱ Time Left: <span>${formatHMS(remainingSeconds)}</span>
+              </div>
+            ` : ''}
+
+            <!-- Chapters & Sub-topics Checklist (Grouped like sketch: Subject -> chapter : -> sub topics:) -->
+            <div class="space-y-3 pl-2">
+              ${(() => {
+                const groups = [];
+                const map = new Map();
+                (task.chapters || []).forEach(ch => {
+                  const key = (ch.title || '').trim().toLowerCase();
+                  if (!map.has(key)) {
+                    const grp = { title: ch.title, items: [] };
+                    map.set(key, grp);
+                    groups.push(grp);
+                  }
+                  map.get(key).items.push(ch);
+                });
+
+                return groups.map(grp => {
+                  const subItems = grp.items.filter(i => i.subtopic);
+                  const mainItem = grp.items.find(i => !i.subtopic) || grp.items[0];
+                  return `
+                    <div class="space-y-1.5">
+                      <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" data-toggle-ch="${task.id}:${mainItem.id}" ${mainItem.done ? 'checked' : ''} class="mt-1 rounded accent-emerald-600" />
+                        <div class="text-sm font-semibold text-slate-800 dark:text-slate-100 ${mainItem.done ? 'line-through opacity-70' : ''}">
+                          <span class="text-slate-500 dark:text-slate-400 font-medium">chapter :</span> ${escapeHtml(grp.title)}
+                        </div>
+                      </label>
+                      ${subItems.length ? `
+                        <div class="pl-7 space-y-1">
+                          <div class="text-xs font-medium text-indigo-600 dark:text-indigo-400">sub topics:</div>
+                          ${subItems.map(stItem => `
+                            <label class="flex items-center gap-2 cursor-pointer pl-3">
+                              <input type="checkbox" data-toggle-ch="${task.id}:${stItem.id}" ${stItem.done ? 'checked' : ''} class="rounded accent-emerald-600" />
+                              <span class="text-xs text-slate-700 dark:text-slate-300 ${stItem.done ? 'line-through opacity-70' : ''}">${escapeHtml(stItem.subtopic)}</span>
+                            </label>
+                          `).join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('');
+              })()}
+            </div>
+
+            <!-- Chapter-Based Progress Bar -->
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>Chapters Done: ${p.done} of ${p.total}</span>
+                <span>${p.pct}%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500 ${p.completed ? 'bg-emerald-500' : 'bg-indigo-600'}" style="width: ${p.pct}%;"></div>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center justify-between pt-1 gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button data-start-task="${task.id}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold ${startBtnClass} transition">
+                  <i data-lucide="${startBtnIcon}" class="w-3.5 h-3.5"></i>
+                  ${startBtnLabel}
+                </button>
+                ${isThisTaskActive ? `
+                  <button data-reset-task="${task.id}" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+                  </button>
+                ` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button data-edit-task="${task.id}" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Task
+                </button>
+                <button data-remove-task="${task.id}" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Remove
+                </button>
+              </div>
+            </div>
+
+            ${editingTaskId === task.id ? `
+              <div data-edit-panel="${task.id}" class="mt-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-indigo-300 dark:border-indigo-700 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Edit Task (Add / Remove Chapters & Sub-topics)</span>
+                  <button type="button" data-cancel-edit="${task.id}" class="text-xs text-slate-500 hover:underline">Close</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input type="text" data-edit-subject-input="${task.id}" value="${escapeHtml(task.subject)}" placeholder="Subject" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  <input type="time" data-edit-start-input="${task.id}" value="${task.startTime}" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  <input type="time" data-edit-end-input="${task.id}" value="${task.endTime}" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                </div>
+
+                <div class="space-y-1.5 max-h-44 overflow-y-auto">
+                  ${(task.chapters || []).map(ch => `
+                    <div class="flex items-center justify-between gap-2 text-xs bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+                      <span class="truncate">${escapeHtml(ch.title)}${ch.subtopic ? ` → <span class="text-indigo-600 dark:text-indigo-400">${escapeHtml(ch.subtopic)}</span>` : ''}</span>
+                      <button type="button" data-edit-remove-ch="${task.id}:${ch.id}" class="text-rose-500 font-bold hover:underline shrink-0">Remove</button>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <input type="text" data-edit-add-ch-input="${task.id}" placeholder="Chapter name" class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  <input type="text" data-edit-add-sub-input="${task.id}" placeholder="Sub-topic (optional)" class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  <button type="button" data-edit-add-item="${task.id}" class="px-3 py-1.5 rounded-lg bg-indigo-600/15 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">+ Add</button>
+                </div>
+
+                <div class="flex justify-end gap-2">
+                  <button type="button" data-cancel-edit="${task.id}" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+                  <button type="button" data-save-edit="${task.id}" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Save Changes</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function getSubjectSyllabusStats(subj) {
+    const totalChapters = (subj.chapters || []).length;
+    const completedTitles = new Set();
+    const inProgressTitles = new Set();
+
+    getTasksForSelectedDate().forEach(t => {
+      if (t.subject === subj.name) {
+        (t.chapters || []).forEach(ch => {
+          const baseTitle = (ch.title || '').trim().toLowerCase();
+          if (!baseTitle) return;
+          if (ch.done) completedTitles.add(baseTitle);
+          else inProgressTitles.add(baseTitle);
+        });
+      }
+    });
+
+    let doneCount = 0;
+    (subj.chapters || []).forEach(ch => {
+      const key = (ch.title || '').trim().toLowerCase();
+      if (ch.done || completedTitles.has(key)) doneCount++;
+    });
+
+    const leftCount = Math.max(0, totalChapters - doneCount);
+    const pct = totalChapters > 0 ? Math.round((doneCount / totalChapters) * 100) : 0;
+    return { totalChapters, doneCount, leftCount, pct };
+  }
+
+  function renderSyllabusManager() {
+    const container = document.getElementById('syllabusManagerList');
+    if (!container) return;
+
+    if (!state.syllabus.length) {
+      container.innerHTML = '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-center text-sm text-slate-400">No subjects in syllabus yet. Add one above!</div>';
+      return;
+    }
+
+    const activeSubj = state.syllabus.find(s => s.id === selectedSyllabusSubjectId) || null;
+
+    const cardsHtml = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        ${state.syllabus.map(subj => {
+          const stats = getSubjectSyllabusStats(subj);
+          const isSelected = activeSubj && activeSubj.id === subj.id;
+          return `
+            <div data-open-subject="${subj.id}" class="cursor-pointer rounded-2xl border p-5 transition shadow-sm ${
+              isSelected
+                ? 'bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-500 ring-2 ring-indigo-500/30'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-400'
+            }">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h4 class="font-bold text-base text-slate-900 dark:text-white">${escapeHtml(subj.name)}</h4>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Click card to view chapters & sub-topics</p>
+                </div>
+                <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                  <button type="button" data-edit-subject="${subj.id}" title="Edit Subject" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Edit</button>
+                  <button type="button" data-del-subject="${subj.id}" title="Remove Subject" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">Remove</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 text-center mb-3">
+                <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/80">
+                  <div class="text-sm font-extrabold">${stats.totalChapters}</div>
+                  <div class="text-[10px] text-slate-500 dark:text-slate-400">Chapters</div>
+                </div>
+                <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                  <div class="text-sm font-extrabold">${stats.doneCount}</div>
+                  <div class="text-[10px]">Done</div>
+                </div>
+                <div class="p-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300">
+                  <div class="text-sm font-extrabold">${stats.leftCount}</div>
+                  <div class="text-[10px]">Left</div>
+                </div>
+              </div>
+
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full bg-indigo-600 transition-all duration-500" style="width: ${stats.pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    const detailHtml = activeSubj ? `
+      <div id="syllabusDetailPanel" class="bg-white dark:bg-slate-900 rounded-2xl border border-indigo-300 dark:border-indigo-700 p-5 space-y-4 shadow-sm scroll-mt-24">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-semibold text-indigo-600 dark:text-indigo-400">Selected Subject</span>
+            <h4 class="font-bold text-lg text-slate-900 dark:text-white">${escapeHtml(activeSubj.name)}</h4>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-edit-subject="${activeSubj.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Edit Name</button>
+            <button type="button" data-del-subject="${activeSubj.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">Remove Subject</button>
+            <button type="button" id="closeSubjectDetailBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:opacity-90">Close</button>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          ${(activeSubj.chapters || []).map((ch, idx) => `
+            <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-bold">Chapter ${idx + 1}: ${escapeHtml(ch.title)}</p>
+                <div class="flex items-center gap-2">
+                  <button type="button" data-edit-chapter="${activeSubj.id}:${ch.id}" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline">Edit</button>
+                  <button type="button" data-del-chapter="${activeSubj.id}:${ch.id}" class="text-[11px] text-rose-500 hover:underline">Delete</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${(ch.subtopics || []).map((st, sIdx) => `
+                  <span class="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200">
+                    ${escapeHtml(st)}
+                    <button type="button" data-del-subtopic="${activeSubj.id}:${ch.id}:${sIdx}" class="hover:text-rose-600 font-bold">×</button>
+                  </span>
+                `).join('')}
+              </div>
+
+              <form data-add-subtopic="${activeSubj.id}:${ch.id}" class="flex gap-2">
+                <input type="text" placeholder="Add sub-topic (e.g., Circle, Triangle)" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600/20 text-[11px] font-semibold whitespace-nowrap">+ Sub-topic</button>
+              </form>
+            </div>
+          `).join('')}
+        </div>
+
+        <form data-add-chapter="${activeSubj.id}" class="flex gap-2 pt-1">
+          <input type="text" placeholder="Add new chapter to ${escapeHtml(activeSubj.name)}" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap">+ Add Chapter</button>
+        </form>
+      </div>
+    ` : '';
+
+    container.innerHTML = cardsHtml + detailHtml;
+  }
+
+  function renderSyllabusBreakdown() {
+    const wrap = document.getElementById('syllabusBreakdown');
+    if (!wrap) return;
+    const bySubject = {};
+    state.tasks.forEach(t => {
+      if (!bySubject[t.subject]) bySubject[t.subject] = { done: 0, total: 0 };
+      const p = taskProgress(t);
+      bySubject[t.subject].done += p.done;
+      bySubject[t.subject].total += p.total;
+    });
+
+    const entries = Object.entries(bySubject);
+    wrap.innerHTML = entries.length
+      ? entries.map(([subj, val]) => {
+          const pct = val.total ? Math.round((val.done / val.total) * 100) : 0;
+          return `
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>${escapeHtml(subj)}</span>
+                <span>${val.done}/${val.total} chapters (${pct}%)</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full bg-emerald-500" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<p class="text-sm text-slate-400">Add tasks with chapters to track progress.</p>';
+  }
+
+  function renderAllTasksView() {
+    const list = document.getElementById('allTasksList');
+    const filtered = state.tasks.filter(t => {
+      const done = taskProgress(t).completed;
+      if (currentFilter === 'completed') return done;
+      if (currentFilter === 'pending') return !done;
+      return true;
+    });
+
+    list.innerHTML = filtered.length
+      ? filtered.map(t => {
+          const p = taskProgress(t);
+          const isEditing = editingTaskId === t.id;
+          return `
+            <div class="p-4 rounded-xl border ${p.completed ? 'task-card-completed' : 'border-slate-200 dark:border-slate-800'} space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p class="font-bold text-sm">${escapeHtml(t.subject)}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${formatTime12(t.startTime)} - ${formatTime12(t.endTime)} • 📅 ${escapeHtml(t.date || '')} • ${p.done}/${p.total} chapters</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-bold px-3 py-1 rounded-full ${p.completed ? 'bg-emerald-600 text-white' : 'bg-indigo-600/15 text-indigo-600 dark:text-indigo-400'}">${p.pct}%</span>
+                  <button type="button" data-edit-task="${t.id}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
+                  </button>
+                  <button type="button" data-remove-task="${t.id}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Remove
+                  </button>
+                </div>
+              </div>
+
+              ${isEditing ? `
+                <div data-edit-panel="${t.id}" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-indigo-300 dark:border-indigo-700 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Edit Task (Subject, Time, Date, Chapters)</span>
+                    <button type="button" data-cancel-edit="${t.id}" class="text-xs text-slate-500 hover:underline">Close</button>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <input type="text" data-edit-subject-input="${t.id}" value="${escapeHtml(t.subject)}" placeholder="Subject" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                    <input type="time" data-edit-start-input="${t.id}" value="${t.startTime}" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                    <input type="time" data-edit-end-input="${t.id}" value="${t.endTime}" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                    <input type="date" data-edit-date-input="${t.id}" value="${escapeHtml(t.date || '')}" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                  </div>
+                  <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                    ${(t.chapters || []).map(ch => `
+                      <div class="flex items-center justify-between gap-2 text-xs bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+                        <span class="truncate">${escapeHtml(ch.title)}${ch.subtopic ? ` → <span class="text-indigo-600 dark:text-indigo-400">${escapeHtml(ch.subtopic)}</span>` : ''}</span>
+                        <button type="button" data-edit-remove-ch="${t.id}:${ch.id}" class="text-rose-500 font-bold hover:underline shrink-0">Remove</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <input type="text" data-edit-add-ch-input="${t.id}" placeholder="Chapter name" class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                    <input type="text" data-edit-add-sub-input="${t.id}" placeholder="Sub-topic (optional)" class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+                    <button type="button" data-edit-add-item="${t.id}" class="px-3 py-1.5 rounded-lg bg-indigo-600/15 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">+ Add</button>
+                  </div>
+                  <div class="flex justify-end gap-2">
+                    <button type="button" data-cancel-edit="${t.id}" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+                    <button type="button" data-save-edit="${t.id}" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Save Changes</button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')
+      : '<p class="text-sm text-slate-400">No tasks match this filter.</p>';
+  }
+
+  function renderTimeline() {
+    const el = document.getElementById('timelineContainer');
+    const dayTasks = getTasksForSelectedDate();
+    if (!dayTasks.length) {
+      el.innerHTML = `<p class="text-xs text-slate-400">No blocks scheduled for ${selectedDate}.</p>`;
+      return;
+    }
+    const sorted = [...dayTasks].sort((a, b) => a.startTime.localeCompare(b.startTime));
+    el.innerHTML = sorted.map(t => {
+      const p = taskProgress(t);
+      const badge = p.completed ? 'Completed' : activeTaskId === t.id ? (isPaused ? 'Paused' : 'Running') : 'Scheduled';
+      return `
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-bold truncate">${escapeHtml(t.subject)}</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">${formatTime12(t.startTime)} - ${formatTime12(t.endTime)}</p>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+            p.completed ? 'bg-emerald-500/15 text-emerald-600' : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
+          }">${badge}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderMiniCalendar() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const today = now.getDate();
+    document.getElementById('calendarMonthLabel').textContent =
+      now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const headers = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<div class="font-bold text-slate-400 py-1">${d}</div>`);
+    const blanks = Array.from({ length: firstDay }, () => '<div></div>');
+    const days = Array.from({ length: daysInMonth }, (_, i) => {
+      const d = i + 1;
+      const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const isSelected = iso === selectedDate;
+      const isToday = d === today;
+      const hasTask = state.tasks.some(t => t.date === iso);
+      const cls = isSelected
+        ? 'bg-indigo-600 text-white font-bold rounded-lg ring-2 ring-indigo-300'
+        : isToday
+          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-bold rounded-lg'
+          : 'hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg';
+      const dot = hasTask ? '<span class="block w-1 h-1 rounded-full bg-emerald-500 mx-auto mt-0.5"></span>' : '';
+      return `<button type="button" data-cal-date="${iso}" class="py-1 ${cls} flex flex-col items-center justify-center">${d}${dot}</button>`;
+    });
+    document.getElementById('miniCalendar').innerHTML = [...headers, ...blanks, ...days].join('');
+  }
+
+  function renderDonutStats() {
+    let total = 0, done = 0;
+    state.tasks.forEach(t => {
+      const p = taskProgress(t);
+      total += p.total;
+      done += p.done;
+    });
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const circumference = 2 * Math.PI * 38;
+    const offset = circumference - (pct / 100) * circumference;
+    document.getElementById('donutRing').style.strokeDashoffset = offset;
+    document.getElementById('donutPctText').textContent = `${pct}%`;
+    document.getElementById('donutDetailText').textContent = `${done} / ${total} done`;
+  }
+
+  function renderAnalyticsView() {
+    const dates = Object.keys(state.history || {}).sort().reverse();
+    document.getElementById('analyticsStats').innerHTML = `
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+        <p class="text-xs text-slate-500">Saved Days</p>
+        <p class="text-xl font-bold">${dates.length}</p>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+        <p class="text-xs text-slate-500">Today Study</p>
+        <p class="text-xl font-bold">${(state.studySecondsToday / 3600).toFixed(1)}h</p>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+        <p class="text-xs text-slate-500">Active Tasks</p>
+        <p class="text-xl font-bold">${state.tasks.length}</p>
+      </div>
+    `;
+    document.getElementById('historyList').innerHTML = dates.length
+      ? dates.map(d => {
+          const item = state.history[d];
+          return `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex justify-between">
+            <span class="font-semibold">${d}</span>
+            <span class="text-slate-500">${(item.tasks || []).length} tasks • ${((item.studySeconds || 0) / 3600).toFixed(1)}h</span>
+          </div>`;
+        }).join('')
+      : '<p class="text-slate-400">No history snapshots yet.</p>';
+  }
+
+  // COUNTDOWN TIMER (e.g., 9:00 AM to 11:00 AM = 02:00:00 -> 00:00:00)
+  function startCountdownLoop(task) {
+    if (sessionInterval) clearInterval(sessionInterval);
+    sessionInterval = setInterval(() => {
+      if (remainingSeconds > 0) {
+        remainingSeconds--;
+        state.studySecondsToday++;
+        task.elapsedSeconds = Number(task.elapsedSeconds || 0) + 1;
+        document.getElementById('sessionTimerDisplay').textContent = formatHMS(remainingSeconds);
+        document.getElementById('sidebarStudyHours').textContent = `Today: ${(state.studySecondsToday / 3600).toFixed(1)} hrs`;
+        const inlineTimer = document.querySelector(`[data-start-task="${task.id}"]`)?.closest('article')?.querySelector('.font-mono span');
+        if (inlineTimer) inlineTimer.textContent = formatHMS(remainingSeconds);
+      } else {
+        clearInterval(sessionInterval);
+        sessionInterval = null;
+        isPaused = true;
+        document.getElementById('activeTaskLabel').textContent = `${task.subject} (Time Up!)`;
+        renderTaskCards();
+        renderTimeline();
+        lucide.createIcons();
+      }
+    }, 1000);
+  }
+
+  function toggleTaskTimer(taskId) {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (!task) return;
+
+    if (activeTaskId === taskId) {
+      if (!isPaused) {
+        clearInterval(sessionInterval);
+        sessionInterval = null;
+        isPaused = true;
+        document.getElementById('activeTaskLabel').textContent = `${task.subject} (Paused)`;
+      } else {
+        if (remainingSeconds <= 0) remainingSeconds = getTaskDurationSeconds(task);
+        isPaused = false;
+        document.getElementById('activeTaskLabel').textContent = `${task.subject} (${task.chapters.length} ch)`;
+        startCountdownLoop(task);
+      }
+      renderTaskCards();
+      renderTimeline();
+      lucide.createIcons();
+      return;
+    }
+
+    if (sessionInterval) clearInterval(sessionInterval);
+    activeTaskId = taskId;
+    isPaused = false;
+    remainingSeconds = getTaskDurationSeconds(task);
+    document.getElementById('activeTaskLabel').textContent = `${task.subject} (${task.chapters.length} ch)`;
+    document.getElementById('sessionTimerDisplay').textContent = formatHMS(remainingSeconds);
+    document.getElementById('stopSessionBtn').classList.remove('hidden');
+    startCountdownLoop(task);
+    renderTaskCards();
+    renderTimeline();
+    lucide.createIcons();
+  }
+
+  function resetTaskTimer(taskId) {
+    if (activeTaskId !== taskId) return;
+    const task = state.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    if (sessionInterval) clearInterval(sessionInterval);
+    sessionInterval = null;
+    remainingSeconds = getTaskDurationSeconds(task);
+    isPaused = true;
+    document.getElementById('sessionTimerDisplay').textContent = formatHMS(remainingSeconds);
+    document.getElementById('activeTaskLabel').textContent = `${task.subject} (Reset)`;
+    renderTaskCards();
+    renderTimeline();
+    lucide.createIcons();
+  }
+
+  function killStopwatch() {
+    if (sessionInterval) clearInterval(sessionInterval);
+    sessionInterval = null;
+    activeTaskId = null;
+    isPaused = false;
+    remainingSeconds = 0;
+    document.getElementById('activeTaskLabel').textContent = 'No task started';
+    document.getElementById('sessionTimerDisplay').textContent = '00:00:00';
+    document.getElementById('stopSessionBtn').classList.add('hidden');
+  }
+
+  function stopSession() {
+    killStopwatch();
+    saveState();
+    renderAll();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+    applyTheme(savedTheme);
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    document.querySelectorAll('.dateInput').forEach(el => { el.value = todayStr; });
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+      applyTheme(next);
+    });
+
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('openSidebarBtn').addEventListener('click', () => sidebar.classList.remove('-translate-x-full'));
+    document.getElementById('closeSidebarBtn').addEventListener('click', () => sidebar.classList.add('-translate-x-full'));
+
+    document.querySelectorAll('.nav-link').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const view = btn.dataset.view;
+        document.querySelectorAll('[id^="view-"]').forEach(v => v.classList.add('hidden'));
+        document.getElementById(`view-${view}`).classList.remove('hidden');
+        sidebar.classList.add('-translate-x-full');
+      });
+    });
+
+    // Mode switch: Custom vs Existing (Syllabus) across ALL task panels (Sidebar + My Tasks)
+    const setMode = (mode) => {
+      taskAddMode = mode;
+      document.querySelectorAll('.modeCustomBtn').forEach(btn => {
+        const isSidebar = !!btn.closest('#sidebar');
+        btn.className = isSidebar
+          ? `modeCustomBtn px-2 py-1 rounded-md text-[10px] font-semibold transition ${mode === 'custom' ? 'bg-white text-indigo-700' : 'text-slate-300'}`
+          : `modeCustomBtn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${mode === 'custom' ? 'bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400' : 'text-slate-600 dark:text-slate-300'}`;
+      });
+      document.querySelectorAll('.modeExistingBtn').forEach(btn => {
+        const isSidebar = !!btn.closest('#sidebar');
+        btn.className = isSidebar
+          ? `modeExistingBtn px-2 py-1 rounded-md text-[10px] font-semibold transition ${mode === 'existing' ? 'bg-white text-indigo-700' : 'text-slate-300'}`
+          : `modeExistingBtn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${mode === 'existing' ? 'bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400' : 'text-slate-600 dark:text-slate-300'}`;
+      });
+      document.querySelectorAll('.customTaskFields').forEach(el => el.classList.toggle('hidden', mode !== 'custom'));
+      document.querySelectorAll('.existingTaskFields').forEach(el => el.classList.toggle('hidden', mode !== 'existing'));
+      if (mode === 'existing') renderExistingPicker();
+    };
+
+    document.querySelectorAll('.modeCustomBtn').forEach(btn => btn.addEventListener('click', () => setMode('custom')));
+    document.querySelectorAll('.modeExistingBtn').forEach(btn => btn.addEventListener('click', () => setMode('existing')));
+    document.querySelectorAll('.existingSubjectSelect').forEach(sel => sel.addEventListener('change', renderExistingPicker));
+
+    // Draft Chapters (Custom) across all forms
+    document.querySelectorAll('.taskForm').forEach(form => {
+      const addBtn = form.querySelector('.addChapterBtn');
+      const chInp = form.querySelector('.chapterInput');
+      const addDraftChapter = () => {
+        const val = (chInp?.value || '').trim();
+        if (!val) return;
+        draftChapters.push(val);
+        chInp.value = '';
+        renderDraftChapters();
+      };
+      addBtn?.addEventListener('click', addDraftChapter);
+      chInp?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addDraftChapter();
+        }
+      });
+
+      form.querySelector('.resetFormBtn')?.addEventListener('click', () => {
+        draftChapters = [];
+        form.reset();
+        form.querySelectorAll('.dateInput').forEach(el => { el.value = new Date().toISOString().slice(0, 10); });
+        renderDraftChapters();
+        renderExistingPicker();
+      });
+
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const startTime = form.querySelector('.startTimeInput')?.value || '09:00';
+        const endTime = form.querySelector('.endTimeInput')?.value || '13:00';
+        const date = form.querySelector('.dateInput')?.value || new Date().toISOString().slice(0, 10);
+
+        let subject = '';
+        let chaptersList = [];
+
+        if (taskAddMode === 'custom') {
+          const subjInp = form.querySelector('.subjectInput');
+          subject = (subjInp?.value || '').trim();
+          if (!subject) return alert('Please enter a subject name.');
+          const pendingCh = (chInp?.value || '').trim();
+          if (pendingCh) {
+            draftChapters.push(pendingCh);
+            if (chInp) chInp.value = '';
+          }
+          const rawList = draftChapters.length ? [...draftChapters] : ['General Revision'];
+          chaptersList = rawList.map(title => ({ title, subtopic: '' }));
+          draftChapters = [];
+          if (subjInp) subjInp.value = '';
+        } else {
+          const subjSel = form.querySelector('.existingSubjectSelect');
+          const subj = state.syllabus.find(s => s.id === subjSel?.value);
+          if (!subj) return alert('Please select a subject.');
+          subject = subj.name;
+          const checked = Array.from(form.querySelectorAll('.existing-topic-cb:checked'));
+          if (!checked.length) return alert('Please select at least one chapter or sub-topic.');
+          chaptersList = checked.map(cb => ({
+            title: cb.dataset.chapter || cb.value,
+            subtopic: cb.dataset.subtopic || ''
+          }));
+        }
+
+        state.tasks.push({
+          id: 't_' + Date.now(),
+          subject,
+          startTime,
+          endTime,
+          date,
+          chapters: chaptersList.map((item, i) => ({
+            id: `ch_${Date.now()}_${i}`,
+            title: item.title,
+            subtopic: item.subtopic,
+            done: false
+          }))
+        });
+
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.draftChaptersContainer').forEach(container => {
+      container.addEventListener('click', e => {
+        const idx = e.target.dataset.removeDraft;
+        if (idx !== undefined) {
+          draftChapters.splice(Number(idx), 1);
+          renderDraftChapters();
+        }
+      });
+    });
+
+    // Syllabus Manager Events
+    document.getElementById('addSubjectForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('newSubjectName');
+      const name = inp.value.trim();
+      if (!name) return;
+      state.syllabus.push({ id: 'sub_' + Date.now(), name, chapters: [] });
+      inp.value = '';
+      const prog = taskProgress(task);
+      if (prog.completed) {
+        task.completed = true;
+        task.completedAt = new Date().toISOString();
+        if (activeTaskId === task.id) {
+          killStopwatch();
+        }
+      } else {
+        task.completed = false;
+        delete task.completedAt;
+      }
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('syllabusManagerList').addEventListener('submit', e => {
+      const addChSubjId = e.target.dataset.addChapter;
+      if (addChSubjId) {
+        e.preventDefault();
+        const inp = e.target.querySelector('input');
+        const title = inp.value.trim();
+        if (!title) return;
+        const subj = state.syllabus.find(s => s.id === addChSubjId);
+        if (subj) {
+          subj.chapters.push({ id: 'ch_' + Date.now(), title, subtopics: [] });
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      const addSubSpec = e.target.dataset.addSubtopic;
+      if (addSubSpec) {
+        e.preventDefault();
+        const [subjId, chId] = addSubSpec.split(':');
+        const inp = e.target.querySelector('input');
+        const val = inp.value.trim();
+        if (!val) return;
+        const ch = state.syllabus.find(s => s.id === subjId)?.chapters.find(c => c.id === chId);
+        if (ch) {
+          ch.subtopics = ch.subtopics || [];
+          ch.subtopics.push(val);
+          saveState();
+          renderAll();
+        }
+      }
+    });
+
+    document.getElementById('syllabusManagerList').addEventListener('click', e => {
+      if (e.target.closest('#closeSubjectDetailBtn')) {
+        selectedSyllabusSubjectId = null;
+        renderAll();
+        return;
+      }
+
+      const editSubjBtn = e.target.closest('[data-edit-subject]');
+      if (editSubjBtn) {
+        const subjId = editSubjBtn.dataset.editSubject;
+        const subj = state.syllabus.find(s => s.id === subjId);
+        if (!subj) return;
+        const nextName = prompt('Edit subject name:', subj.name);
+        if (nextName && nextName.trim()) {
+          subj.name = nextName.trim();
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      const delSubjBtn = e.target.closest('[data-del-subject]');
+      if (delSubjBtn) {
+        const subjId = delSubjBtn.dataset.delSubject;
+        const subj = state.syllabus.find(s => s.id === subjId);
+        if (!subj) return;
+        if (!confirm(`Remove subject "${subj.name}" and all its chapters?`)) return;
+        state.syllabus = state.syllabus.filter(s => s.id !== subjId);
+        if (selectedSyllabusSubjectId === subjId) selectedSyllabusSubjectId = null;
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const editChBtn = e.target.closest('[data-edit-chapter]');
+      if (editChBtn) {
+        const [subjId, chId] = editChBtn.dataset.editChapter.split(':');
+        const ch = state.syllabus.find(s => s.id === subjId)?.chapters.find(c => c.id === chId);
+        if (!ch) return;
+        const nextTitle = prompt('Edit chapter name:', ch.title);
+        if (nextTitle && nextTitle.trim()) {
+          ch.title = nextTitle.trim();
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      const openCard = e.target.closest('[data-open-subject]');
+      if (openCard) {
+        const id = openCard.dataset.openSubject;
+        const willOpen = selectedSyllabusSubjectId !== id;
+        selectedSyllabusSubjectId = willOpen ? id : null;
+        renderAll();
+        if (willOpen) {
+          requestAnimationFrame(() => {
+            scrollToSyllabusDetail();
+            setTimeout(scrollToSyllabusDetail, 120);
+          });
+        }
+        return;
+      }
+
+      const delCh = e.target.dataset.delChapter;
+      if (delCh) {
+        const [subjId, chId] = delCh.split(':');
+        const subj = state.syllabus.find(s => s.id === subjId);
+        if (subj) {
+          subj.chapters = subj.chapters.filter(c => c.id !== chId);
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      const delSub = e.target.dataset.delSubtopic;
+      if (delSub) {
+        const [subjId, chId, sIdx] = delSub.split(':');
+        const ch = state.syllabus.find(s => s.id === subjId)?.chapters.find(c => c.id === chId);
+        if (ch && ch.subtopics) {
+          ch.subtopics.splice(Number(sIdx), 1);
+          saveState();
+          renderAll();
+        }
+      }
+    });
+
+    // Task Card Events
+    document.getElementById('taskCardsGrid').addEventListener('change', e => {
+      const spec = e.target.dataset.toggleCh;
+      if (!spec) return;
+      const [taskId, chId] = spec.split(':');
+      const task = state.tasks.find(t => t.id === taskId);
+      const ch = task?.chapters.find(c => c.id === chId);
+      if (!task || !ch) return;
+
+      const checked = e.target.checked;
+      ch.done = checked;
+
+      const sameChapterItems = task.chapters.filter(
+        c => (c.title || '').trim().toLowerCase() === (ch.title || '').trim().toLowerCase()
+      );
+      const subItems = sameChapterItems.filter(c => c.subtopic);
+      const mainItem = sameChapterItems.find(c => !c.subtopic);
+
+      if (ch.subtopic) {
+        // Sub-topic toggled -> if all sub-topics are done, auto-tick chapter; otherwise untick chapter
+        if (mainItem && subItems.length) {
+          mainItem.done = subItems.every(s => s.done);
+        }
+      } else {
+        // Chapter toggled -> sync all its sub-topics
+        subItems.forEach(s => { s.done = checked; });
+      }
+
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('taskCardsGrid').addEventListener('click', e => {
+      const startBtn = e.target.closest('[data-start-task]');
+      if (startBtn) return toggleTaskTimer(startBtn.dataset.startTask);
+
+      const resetBtn = e.target.closest('[data-reset-task]');
+      if (resetBtn) return resetTaskTimer(resetBtn.dataset.resetTask);
+
+      const editBtn = e.target.closest('[data-edit-task]');
+      if (editBtn) {
+        const id = editBtn.dataset.editTask;
+        editingTaskId = editingTaskId === id ? null : id;
+        renderAll();
+        return;
+      }
+
+      const cancelEditBtn = e.target.closest('[data-cancel-edit]');
+      if (cancelEditBtn) {
+        editingTaskId = null;
+        renderAll();
+        return;
+      }
+
+      const removeChBtn = e.target.closest('[data-edit-remove-ch]');
+      if (removeChBtn) {
+        const [taskId, chId] = removeChBtn.dataset.editRemoveCh.split(':');
+        const task = state.tasks.find(t => t.id === taskId);
+        if (task) {
+          task.chapters = task.chapters.filter(c => c.id !== chId);
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      const addItemBtn = e.target.closest('[data-edit-add-item]');
+      if (addItemBtn) {
+        const taskId = addItemBtn.dataset.editAddItem;
+        const task = state.tasks.find(t => t.id === taskId);
+        const panel = addItemBtn.closest('[data-edit-panel]');
+        if (!task || !panel) return;
+        const chInp = panel.querySelector(`[data-edit-add-ch-input="${taskId}"]`);
+        const subInp = panel.querySelector(`[data-edit-add-sub-input="${taskId}"]`);
+        const chTitle = (chInp?.value || '').trim();
+        const subTitle = (subInp?.value || '').trim();
+        if (!chTitle && !subTitle) return;
+
+        const finalTitle = chTitle || (task.chapters[0]?.title || 'General Revision');
+        task.chapters.push({
+          id: `ch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title: finalTitle,
+          subtopic: subTitle,
+          done: false
+        });
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const saveEditBtn = e.target.closest('[data-save-edit]');
+      if (saveEditBtn) {
+        const taskId = saveEditBtn.dataset.saveEdit;
+        const task = state.tasks.find(t => t.id === taskId);
+        const panel = saveEditBtn.closest('[data-edit-panel]');
+        if (!task || !panel) return;
+        const subjVal = (panel.querySelector(`[data-edit-subject-input="${taskId}"]`)?.value || '').trim();
+        const startVal = panel.querySelector(`[data-edit-start-input="${taskId}"]`)?.value || task.startTime;
+        const endVal = panel.querySelector(`[data-edit-end-input="${taskId}"]`)?.value || task.endTime;
+        if (subjVal) task.subject = subjVal;
+        task.startTime = startVal;
+        task.endTime = endVal;
+        editingTaskId = null;
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const remBtn = e.target.closest('[data-remove-task]');
+      if (remBtn) {
+        const id = remBtn.dataset.removeTask;
+        if (activeTaskId === id) killStopwatch();
+        if (editingTaskId === id) editingTaskId = null;
+        state.tasks = state.tasks.filter(t => t.id !== id);
+        saveState();
+        renderAll();
+      }
+    });
+
+    document.getElementById('stopSessionBtn').addEventListener('click', stopSession);
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        renderAllTasksView();
+      });
+    });
+
+    document.getElementById('allTasksList')?.addEventListener('click', e => {
+      const editBtn = e.target.closest('[data-edit-task]');
+      if (editBtn) {
+        const id = editBtn.dataset.editTask;
+        editingTaskId = editingTaskId === id ? null : id;
+        renderAll();
+        return;
+      }
+
+      const cancelEditBtn = e.target.closest('[data-cancel-edit]');
+      if (cancelEditBtn) {
+        editingTaskId = null;
+        renderAll();
+        return;
+      }
+
+      const removeChBtn = e.target.closest('[data-edit-remove-ch]');
+      if (removeChBtn) {
+        const [taskId, chId] = removeChBtn.dataset.editRemoveCh.split(':');
+        const task = state.tasks.find(t => t.id === taskId);
+        if (task) {
+          task.chapters = task.chapters.filter(c => c.id !== chId);
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      const addItemBtn = e.target.closest('[data-edit-add-item]');
+      if (addItemBtn) {
+        const taskId = addItemBtn.dataset.editAddItem;
+        const task = state.tasks.find(t => t.id === taskId);
+        const panel = addItemBtn.closest('[data-edit-panel]');
+        if (!task || !panel) return;
+        const chInp = panel.querySelector(`[data-edit-add-ch-input="${taskId}"]`);
+        const subInp = panel.querySelector(`[data-edit-add-sub-input="${taskId}"]`);
+        const chTitle = (chInp?.value || '').trim();
+        const subTitle = (subInp?.value || '').trim();
+        if (!chTitle && !subTitle) return;
+        const finalTitle = chTitle || (task.chapters[0]?.title || 'General Revision');
+        task.chapters.push({
+          id: `ch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title: finalTitle,
+          subtopic: subTitle,
+          done: false
+        });
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const saveEditBtn = e.target.closest('[data-save-edit]');
+      if (saveEditBtn) {
+        const taskId = saveEditBtn.dataset.saveEdit;
+        const task = state.tasks.find(t => t.id === taskId);
+        const panel = saveEditBtn.closest('[data-edit-panel]');
+        if (!task || !panel) return;
+        const subjVal = (panel.querySelector(`[data-edit-subject-input="${taskId}"]`)?.value || '').trim();
+        const startVal = panel.querySelector(`[data-edit-start-input="${taskId}"]`)?.value || task.startTime;
+        const endVal = panel.querySelector(`[data-edit-end-input="${taskId}"]`)?.value || task.endTime;
+        const dateVal = panel.querySelector(`[data-edit-date-input="${taskId}"]`)?.value || task.date;
+        if (subjVal) task.subject = subjVal;
+        task.startTime = startVal;
+        task.endTime = endVal;
+        task.date = dateVal;
+        editingTaskId = null;
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const remBtn = e.target.closest('[data-remove-task]');
+      if (remBtn) {
+        const id = remBtn.dataset.removeTask;
+        if (activeTaskId === id) killStopwatch();
+        if (editingTaskId === id) editingTaskId = null;
+        state.tasks = state.tasks.filter(t => t.id !== id);
+        saveState();
+        renderAll();
+      }
+    });
+
+    document.getElementById('saveNotesBtn').addEventListener('click', () => {
+      state.notes = document.getElementById('notesTextarea').value;
+      saveState();
+      alert('Notes saved!');
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `sahil-study-room-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    });
+
+    const importInput = document.getElementById('importJsonInput');
+    document.getElementById('importJsonBtn').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON file.');
+        state = {
+          ...defaultState,
+          ...parsed,
+          syllabus: Array.isArray(parsed.syllabus) && parsed.syllabus.length ? parsed.syllabus : state.syllabus,
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : []
+        };
+        saveState();
+        renderAll();
+        alert('Local JSON backup imported successfully!');
+      } catch (err) {
+        alert(`Import failed: ${err.message}`);
+      } finally {
+        importInput.value = '';
+      }
+    });
+
+    // Pomodoro
+    const updatePomo = () => {
+      const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+      const s = String(pomoSeconds % 60).padStart(2, '0');
+      document.getElementById('pomoDisplay').textContent = `${m}:${s}`;
+    };
+    document.getElementById('pomoStartBtn').addEventListener('click', () => {
+      if (pomoInterval) return;
+      pomoInterval = setInterval(() => {
+        if (pomoSeconds > 0) { pomoSeconds--; updatePomo(); }
+        else { clearInterval(pomoInterval); pomoInterval = null; }
+      }, 1000);
+    });
+    document.getElementById('pomoPauseBtn').addEventListener('click', () => {
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+    });
+    document.getElementById('pomoResetBtn').addEventListener('click', () => {
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+      pomoSeconds = 25 * 60;
+      updatePomo();
+    });
+
+    // GitHub Sync UI
+    const ghCfg = GitHubDB.getConfig();
+    document.getElementById('ghOwner').value = ghCfg.owner || '';
+    document.getElementById('ghRepo').value = ghCfg.repo || '';
+    document.getElementById('ghBranch').value = ghCfg.branch || 'main';
+    document.getElementById('ghToken').value = ghCfg.token || '';
+
+    const readGhForm = () => ({
+      owner: document.getElementById('ghOwner').value.trim(),
+      repo: document.getElementById('ghRepo').value.trim(),
+      branch: document.getElementById('ghBranch').value.trim() || 'main',
+      token: document.getElementById('ghToken').value.trim()
+    });
+
+    document.getElementById('saveGhConfigBtn').addEventListener('click', () => {
+      GitHubDB.saveConfig(readGhForm());
+      document.getElementById('ghStatusMsg').textContent = 'GitHub config saved locally.';
+    });
+
+    document.getElementById('pullGhBtn').addEventListener('click', async () => {
+      const cfg = readGhForm();
+      const status = document.getElementById('ghStatusMsg');
+      try {
+        status.textContent = 'Loading data from GitHub...';
+        const remote = await GitHubDB.pullLatestData(cfg);
+        state = { ...defaultState, ...remote };
+        saveState();
+        renderAll();
+        document.getElementById('syncBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Synced with GitHub';
+        status.textContent = 'Loaded latest study-data.json from GitHub!';
+      } catch (err) {
+        status.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById('pushGhBtn').addEventListener('click', async () => {
+      const cfg = readGhForm();
+      const status = document.getElementById('ghStatusMsg');
+      try {
+        status.textContent = 'Saving daily snapshot to GitHub...';
+        const dateKey = await GitHubDB.pushDailySnapshot(cfg, state);
+        document.getElementById('syncBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Synced with GitHub';
+        status.textContent = `Saved data/study-data.json and data/history/${dateKey}.json!`;
+      } catch (err) {
+        status.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    const tickClock = () => {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toLocaleTimeString('en-US', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    };
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    document.getElementById('miniCalendar').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cal-date]');
+      if (!btn) return;
+      selectedDate = btn.dataset.calDate;
+      document.querySelectorAll('.dateInput').forEach(el => { el.value = selectedDate; });
+      if (activeTaskId) {
+        const activeTask = state.tasks.find(t => t.id === activeTaskId);
+        if (activeTask && activeTask.date !== selectedDate) {
+          killStopwatch();
+        }
+      }
+      renderAll();
+    });
+
+    renderFocusMusicUI();
+
+    document.getElementById('focusTracksGrid')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-play-track]');
+      if (!btn) return;
+      playFocusTrack(btn.dataset.playTrack);
+    });
+
+    const togglePlayPause = () => {
+      if (!currentTrackId) {
+        playFocusTrack(FOCUS_TRACKS[0].id);
+        return;
+      }
+      if (musicPlaying) {
+        musicPlaying = false;
+        stopAudioGraph();
+      } else {
+        const track = FOCUS_TRACKS.find(t => t.id === currentTrackId);
+        if (track) {
+          musicPlaying = true;
+          startTrackAudio(track);
+        }
+      }
+      renderFocusMusicUI();
+    };
+
+    const toggleLoop = () => {
+      musicLoop = !musicLoop;
+      if (musicPlaying && currentTrackId) {
+        const track = FOCUS_TRACKS.find(t => t.id === currentTrackId);
+        if (track) startTrackAudio(track);
+      }
+      renderFocusMusicUI();
+    };
+
+    const changeTrackByStep = (delta) => {
+      const idx = FOCUS_TRACKS.findIndex(t => t.id === (currentTrackId || FOCUS_TRACKS[0].id));
+      const nextIdx = (idx + delta + FOCUS_TRACKS.length) % FOCUS_TRACKS.length;
+      const nextTrack = FOCUS_TRACKS[nextIdx];
+      currentTrackId = nextTrack.id;
+      if (musicPlaying) {
+        startTrackAudio(nextTrack);
+      }
+      renderFocusMusicUI();
+    };
+
+    document.getElementById('musicTrackSelect')?.addEventListener('change', (e) => {
+      const chosenId = e.target.value;
+      const track = FOCUS_TRACKS.find(t => t.id === chosenId);
+      if (!track) return;
+      currentTrackId = chosenId;
+      if (musicPlaying) {
+        startTrackAudio(track);
+      }
+      renderFocusMusicUI();
+    });
+
+    document.getElementById('musicPrevBtn')?.addEventListener('click', () => changeTrackByStep(-1));
+    document.getElementById('miniPrevBtn')?.addEventListener('click', () => changeTrackByStep(-1));
+    document.getElementById('musicNextBtn')?.addEventListener('click', () => changeTrackByStep(1));
+    document.getElementById('miniNextBtn')?.addEventListener('click', () => changeTrackByStep(1));
+
+    document.getElementById('musicPlayPauseBtn')?.addEventListener('click', togglePlayPause);
+    document.getElementById('miniPlayPauseBtn')?.addEventListener('click', togglePlayPause);
+    document.getElementById('musicLoopToggleBtn')?.addEventListener('click', toggleLoop);
+    document.getElementById('miniLoopBtn')?.addEventListener('click', toggleLoop);
+    document.getElementById('musicStopBtn')?.addEventListener('click', stopFocusMusic);
+    document.getElementById('miniStopBtn')?.addEventListener('click', stopFocusMusic);
+
+    document.getElementById('musicVolumeSlider')?.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      musicVolume = val / 100;
+      const lbl = document.getElementById('musicVolumeVal');
+      if (lbl) lbl.textContent = `${val}%`;
+      if (masterGain && audioCtx) {
+        masterGain.gain.setValueAtTime(musicVolume, audioCtx.currentTime);
+      }
+    });
+
+    renderAll();
+  });
+})();
