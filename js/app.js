@@ -99,6 +99,9 @@
   let sessionInterval = null;
   let currentFilter = 'all';
   let selectedSyllabusSubjectId = null;
+  let scrollTargetSubjectId = null;
+  let editingSubjectId = null;
+  let confirmingDeleteSubjectId = null;
   let editingTaskId = null;
   let selectedDate = getLocalDateKey();
 
@@ -1271,19 +1274,32 @@
           const stats = getSubjectSyllabusStats(subj);
           const isSelected = activeSubj && activeSubj.id === subj.id;
           return `
-            <div data-open-subject="${subj.id}" class="cursor-pointer rounded-2xl border p-5 transition shadow-sm ${
+            <div id="subj-card-${subj.id}" data-open-subject="${subj.id}" class="cursor-pointer rounded-2xl border p-5 transition shadow-sm ${
               isSelected
                 ? 'bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-500 ring-2 ring-indigo-500/30'
                 : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-400'
             }">
               <div class="flex items-start justify-between gap-2 mb-3">
-                <div>
-                  <h4 class="font-bold text-base text-slate-900 dark:text-white">${escapeHtml(subj.name)}</h4>
+                <div class="flex-1 min-w-0">
+                  ${editingSubjectId === subj.id ? `
+                    <div class="flex flex-wrap items-center gap-1.5" onclick="event.stopPropagation()">
+                      <input type="text" data-inline-subj-input="${subj.id}" value="${escapeHtml(subj.name)}" class="flex-1 min-w-[140px] px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-indigo-400 text-slate-900 dark:text-white focus:outline-none" />
+                      <button type="button" data-save-inline-subj="${subj.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Save</button>
+                      <button type="button" data-cancel-inline-subj="${subj.id}" class="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+                    </div>
+                  ` : `
+                    <h4 class="font-bold text-base text-slate-900 dark:text-white truncate">${escapeHtml(subj.name)}</h4>
+                  `}
                   <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Click card to view chapters & sub-topics</p>
                 </div>
                 <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
-                  <button type="button" data-edit-subject="${subj.id}" title="Edit Subject" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Edit</button>
-                  <button type="button" data-del-subject="${subj.id}" title="Remove Subject" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">Remove</button>
+                  ${confirmingDeleteSubjectId === subj.id ? `
+                    <button type="button" data-confirm-del-subject="${subj.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-600 text-white hover:bg-rose-700">Confirm</button>
+                    <button type="button" data-cancel-del-subject="${subj.id}" class="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+                  ` : `
+                    <button type="button" data-edit-subject="${subj.id}" title="Edit Subject" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Edit</button>
+                    <button type="button" data-del-subject="${subj.id}" title="Remove Subject" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">Remove</button>
+                  `}
                 </div>
               </div>
 
@@ -1361,6 +1377,18 @@
     ` : '';
 
     container.innerHTML = cardsHtml + detailHtml;
+    if (scrollTargetSubjectId) {
+      const targetId = scrollTargetSubjectId;
+      scrollTargetSubjectId = null;
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`subj-card-${targetId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('ring-2', 'ring-indigo-500');
+          setTimeout(() => el.classList.remove('ring-2', 'ring-indigo-500'), 1800);
+        }
+      });
+    }
   }
 
   function renderSyllabusBreakdown() {
@@ -1859,29 +1887,20 @@
     });
 
     // Syllabus Manager Events
-    document.getElementById('addSubjectForm').addEventListener('submit', e => {
+    document.getElementById('addSubjectForm')?.addEventListener('submit', e => {
       e.preventDefault();
       const inp = document.getElementById('newSubjectName');
       const name = inp.value.trim();
       if (!name) return;
-      state.syllabus.push({ id: 'sub_' + Date.now(), name, chapters: [] });
+      const newSubjId = 'sub_' + Date.now();
+      state.syllabus.push({ id: newSubjId, name, chapters: [] });
+      scrollTargetSubjectId = newSubjId;
       inp.value = '';
-      const prog = taskProgress(task);
-      if (prog.completed) {
-        task.completed = true;
-        task.completedAt = new Date().toISOString();
-        if (activeTaskId === task.id) {
-          killStopwatch();
-        }
-      } else {
-        task.completed = false;
-        delete task.completedAt;
-      }
       saveState();
       renderAll();
     });
 
-    document.getElementById('syllabusManagerList').addEventListener('submit', e => {
+    document.getElementById('syllabusManagerList')?.addEventListener('submit', e => {
       const addChSubjId = e.target.dataset.addChapter;
       if (addChSubjId) {
         e.preventDefault();
@@ -1914,7 +1933,7 @@
       }
     });
 
-    document.getElementById('syllabusManagerList').addEventListener('click', e => {
+    document.getElementById('syllabusManagerList')?.addEventListener('click', e => {
       if (e.target.closest('#closeSubjectDetailBtn')) {
         selectedSyllabusSubjectId = null;
         renderAll();
@@ -1923,28 +1942,77 @@
 
       const editSubjBtn = e.target.closest('[data-edit-subject]');
       if (editSubjBtn) {
-        const subjId = editSubjBtn.dataset.editSubject;
+        e.preventDefault();
+        e.stopPropagation();
+        editingSubjectId = editSubjBtn.dataset.editSubject;
+        confirmingDeleteSubjectId = null;
+        renderSyllabusManager();
+        requestAnimationFrame(() => {
+          const inp = document.querySelector(`[data-inline-subj-input="${editingSubjectId}"]`);
+          if (inp) { inp.focus(); inp.select(); }
+        });
+        return;
+      }
+
+      const saveInlineBtn = e.target.closest('[data-save-inline-subj]');
+      if (saveInlineBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const subjId = saveInlineBtn.dataset.saveInlineSubj;
         const subj = state.syllabus.find(s => s.id === subjId);
-        if (!subj) return;
-        const nextName = prompt('Edit subject name:', subj.name);
-        if (nextName && nextName.trim()) {
-          subj.name = nextName.trim();
+        const inp = document.querySelector(`[data-inline-subj-input="${subjId}"]`);
+        const nextName = (inp?.value || '').trim();
+        if (subj && nextName) {
+          const prevName = subj.name;
+          subj.name = nextName;
+          (state.tasks || []).forEach(t => {
+            if (t.subject === prevName) t.subject = nextName;
+          });
+          editingSubjectId = null;
           saveState();
           renderAll();
         }
         return;
       }
 
+      const cancelInlineBtn = e.target.closest('[data-cancel-inline-subj]');
+      if (cancelInlineBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        editingSubjectId = null;
+        renderSyllabusManager();
+        return;
+      }
+
       const delSubjBtn = e.target.closest('[data-del-subject]');
       if (delSubjBtn) {
-        const subjId = delSubjBtn.dataset.delSubject;
-        const subj = state.syllabus.find(s => s.id === subjId);
-        if (!subj) return;
-        if (!confirm(`Remove subject "${subj.name}" and all its chapters?`)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        confirmingDeleteSubjectId = delSubjBtn.dataset.delSubject;
+        editingSubjectId = null;
+        renderSyllabusManager();
+        return;
+      }
+
+      const confirmDelBtn = e.target.closest('[data-confirm-del-subject]');
+      if (confirmDelBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const subjId = confirmDelBtn.dataset.confirmDelSubject;
         state.syllabus = state.syllabus.filter(s => s.id !== subjId);
         if (selectedSyllabusSubjectId === subjId) selectedSyllabusSubjectId = null;
+        confirmingDeleteSubjectId = null;
         saveState();
         renderAll();
+        return;
+      }
+
+      const cancelDelBtn = e.target.closest('[data-cancel-del-subject]');
+      if (cancelDelBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        confirmingDeleteSubjectId = null;
+        renderSyllabusManager();
         return;
       }
 
@@ -1962,6 +2030,7 @@
         return;
       }
 
+      if (e.target.closest('[data-inline-subj-input]')) return;
       const openCard = e.target.closest('[data-open-subject]');
       if (openCard) {
         const id = openCard.dataset.openSubject;
@@ -2002,7 +2071,31 @@
     });
 
     // Task Card Events
-    document.getElementById('taskCardsGrid').addEventListener('change', e => {
+    document.getElementById('syllabusManagerList')?.addEventListener('keydown', e => {
+      const inp = e.target.closest('[data-inline-subj-input]');
+      if (!inp) return;
+      const subjId = inp.dataset.inlineSubjInput;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const subj = state.syllabus.find(s => s.id === subjId);
+        const nextName = inp.value.trim();
+        if (subj && nextName) {
+          const prevName = subj.name;
+          subj.name = nextName;
+          (state.tasks || []).forEach(t => {
+            if (t.subject === prevName) t.subject = nextName;
+          });
+          editingSubjectId = null;
+          saveState();
+          renderAll();
+        }
+      } else if (e.key === 'Escape') {
+        editingSubjectId = null;
+        renderSyllabusManager();
+      }
+    });
+
+        document.getElementById('taskCardsGrid')?.addEventListener('change', e => {
       const spec = e.target.dataset.toggleCh;
       if (!spec) return;
       const [taskId, chId] = spec.split(':');
@@ -2040,7 +2133,7 @@
       renderAll();
     });
 
-    document.getElementById('taskCardsGrid').addEventListener('click', e => {
+    document.getElementById('taskCardsGrid')?.addEventListener('click', e => {
       const startBtn = e.target.closest('[data-start-task]');
       if (startBtn) return toggleTaskTimer(startBtn.dataset.startTask);
 
@@ -2560,4 +2653,97 @@
     autoPullGitHubOnLoad();
     setTimeout(hideLoader, 350);
   });
+
+  // Hardened capture-phase delegation for Syllabus subject Edit / Save / Cancel / Remove
+  document.addEventListener('click', e => {
+    const listEl = document.getElementById('syllabusManagerList');
+    if (!listEl || !listEl.contains(e.target)) return;
+
+    const editBtn = e.target.closest('[data-edit-subject]');
+    if (editBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      const subjId = editBtn.dataset.editSubject;
+      if (!subjId) return;
+      editingSubjectId = subjId;
+      confirmingDeleteSubjectId = null;
+      renderSyllabusManager();
+      requestAnimationFrame(() => {
+        const inp = listEl.querySelector(`[data-inline-subj-input="${subjId}"]`);
+        if (inp) { inp.focus(); inp.select(); }
+      });
+      return;
+    }
+
+    const saveBtn = e.target.closest('[data-save-inline-subj]');
+    if (saveBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      const subjId = saveBtn.dataset.saveInlineSubj;
+      const inp = listEl.querySelector(`[data-inline-subj-input="${subjId}"]`);
+      const nextName = (inp?.value || '').trim();
+      const subj = state.syllabus.find(s => s.id === subjId);
+      if (subj && nextName) {
+        const prevName = subj.name;
+        subj.name = nextName;
+        (state.tasks || []).forEach(t => {
+          if (t.subject === prevName) t.subject = nextName;
+        });
+        editingSubjectId = null;
+        saveState();
+        renderAll();
+      }
+      return;
+    }
+
+    const cancelEditBtn = e.target.closest('[data-cancel-inline-subj]');
+    if (cancelEditBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      editingSubjectId = null;
+      renderSyllabusManager();
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-del-subject]');
+    if (delBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      const subjId = delBtn.dataset.delSubject;
+      if (!subjId) return;
+      confirmingDeleteSubjectId = subjId;
+      editingSubjectId = null;
+      renderSyllabusManager();
+      return;
+    }
+
+    const confirmDelBtn = e.target.closest('[data-confirm-del-subject]');
+    if (confirmDelBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      const subjId = confirmDelBtn.dataset.confirmDelSubject;
+      state.syllabus = state.syllabus.filter(s => s.id !== subjId);
+      if (selectedSyllabusSubjectId === subjId) selectedSyllabusSubjectId = null;
+      confirmingDeleteSubjectId = null;
+      saveState();
+      renderAll();
+      return;
+    }
+
+    const cancelDelBtn = e.target.closest('[data-cancel-del-subject]');
+    if (cancelDelBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      confirmingDeleteSubjectId = null;
+      renderSyllabusManager();
+      return;
+    }
+  }, true);
+
 })();
