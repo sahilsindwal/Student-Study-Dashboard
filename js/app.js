@@ -106,6 +106,44 @@
   let pomoSeconds = 25 * 60;
   let pomoInterval = null;
 
+  const ACTIVE_SESSION_KEY = 'sahil_study_active_session_v1';
+
+  function getTotalStudySeconds() {
+    const histTotal = Object.entries(state.history || {}).reduce((sum, [dateKey, item]) => {
+      if (dateKey === getLocalDateKey()) return sum;
+      return sum + Number(item?.studySeconds || 0);
+    }, 0);
+    return Math.max(Number(state.totalStudySeconds || 0), histTotal + Number(state.studySecondsToday || 0));
+  }
+
+  function updateTotalStudyCardUI() {
+    const totalSec = getTotalStudySeconds();
+    const totalEl = document.getElementById('rightTotalStudyTime');
+    const todayEl = document.getElementById('rightTodayStudyTime');
+    const sbHoursEl = document.getElementById('sidebarStudyHours');
+    if (totalEl) totalEl.textContent = formatHMS(totalSec);
+    if (todayEl) todayEl.textContent = `Today: ${(state.studySecondsToday / 3600).toFixed(1)} hrs`;
+    if (sbHoursEl) sbHoursEl.textContent = `Today: ${(state.studySecondsToday / 3600).toFixed(1)} hrs`;
+  }
+
+  function saveActiveSession(taskId, paused, remSec, startedAtMs = Date.now()) {
+    if (!taskId) {
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+      return;
+    }
+    localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify({
+      taskId,
+      isPaused: !!paused,
+      remainingSeconds: Math.max(0, Math.floor(remSec)),
+      lastTickAt: startedAtMs
+    }));
+  }
+
+  function clearActiveSessionStorage() {
+    localStorage.removeItem(ACTIVE_SESSION_KEY);
+  }
+
+
   function loadState() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -123,6 +161,7 @@
   function saveState() {
     const todayKey = getLocalDateKey();
     state.history = state.history || {};
+    state.totalStudySeconds = getTotalStudySeconds();
     state.history[todayKey] = {
       date: todayKey,
       tasks: state.tasks,
@@ -270,12 +309,19 @@
 
   // --- FOCUS MUSIC ENGINE (Wildlife, Rain, Forest, Deep Focus) ---
   const FOCUS_TRACKS = [
-    { id: 'rain_forest', icon: '🌧️', title: 'Heavy Rain & Canopy', tag: 'Rain', desc: 'Soft monsoon rain hitting dense leaves for calm focus', type: 'rain' },
-    { id: 'wildlife_dawn', icon: '🦉', title: 'Wildlife Dawn Forest', tag: 'Wildlife', desc: 'Gentle birdsong, distant forest breeze & nature ambience', type: 'wildlife' },
-    { id: 'thunder_cabin', icon: '⛈️', title: 'Distant Thunder & Drizzle', tag: 'Rain + Ambience', desc: 'Low rolling thunder with steady study drizzle', type: 'thunder' },
-    { id: 'river_wild', icon: '🌊', title: 'Wild River Stream', tag: 'Nature', desc: 'Continuous flowing mountain stream for long sessions', type: 'river' },
-    { id: 'brown_focus', icon: '🎧', title: 'Deep Brown Noise', tag: 'Focus', desc: 'Warm low-frequency masking noise for exam prep', type: 'brown' },
-    { id: 'night_crickets', icon: '🌙', title: 'Midnight Crickets & Wind', tag: 'Wildlife', desc: 'Late-night wildlife chirping with soft air flow', type: 'crickets' }
+    { id: 'rain_forest', icon: '🌧️', title: 'Heavy Rain & Canopy', tag: 'Rain', mood: 'Calm', desc: 'Soft monsoon rain hitting dense leaves for calm focus', type: 'rain' },
+    { id: 'thunder_cabin', icon: '⛈️', title: 'Distant Thunder & Drizzle', tag: 'Rain', mood: 'Cozy', desc: 'Low rolling thunder with steady study drizzle', type: 'thunder' },
+    { id: 'wildlife_dawn', icon: '🦉', title: 'Wildlife Dawn Forest', tag: 'Nature', mood: 'Morning', desc: 'Gentle birdsong, distant forest breeze & nature ambience', type: 'wildlife' },
+    { id: 'river_wild', icon: '🌊', title: 'Wild River Stream', tag: 'Nature', mood: 'Calm', desc: 'Continuous flowing mountain stream for long sessions', type: 'river' },
+    { id: 'ocean_waves', icon: '🌅', title: 'Soft Ocean Waves', tag: 'Nature', mood: 'Relax', desc: 'Gentle rolling coastal waves for stress-free reading', type: 'ocean' },
+    { id: 'brown_focus', icon: '🎧', title: 'Deep Brown Noise', tag: 'Focus', mood: 'Deep Work', desc: 'Warm low-frequency masking noise for exam prep', type: 'brown' },
+    { id: 'pink_focus', icon: '🧠', title: 'Balanced Pink Noise', tag: 'Focus', mood: 'Deep Work', desc: 'Even-spectrum sound ideal for memory & mock tests', type: 'pink' },
+    { id: 'binaural_alpha', icon: '⚡', title: 'Alpha Waves (10 Hz)', tag: 'Binaural', mood: 'Focus', desc: 'Gentle dual-tone hum tuned for relaxed concentration', type: 'alpha' },
+    { id: 'fireplace_cozy', icon: '🔥', title: 'Cozy Fireplace Crackle', tag: 'Cozy', mood: 'Warm', desc: 'Soft crackling hearth ambience for late evening study', type: 'fireplace' },
+    { id: 'library_hum', icon: '📚', title: 'Quiet Library Hum', tag: 'Ambient', mood: 'Study', desc: 'Subtle room tone with distant calm study presence', type: 'library' },
+    { id: 'zen_drone', icon: '🧘', title: 'Warm Zen Pad', tag: 'Ambient', mood: 'Relax', desc: 'Slow harmonic drone for deep reading & revision', type: 'zen' },
+    { id: 'krishna_flute', icon: '🪈', title: 'Radhe Radhe (Krishna Flute)', tag: 'Devotional', mood: 'Peace', desc: 'Soft bansuri melody inspired by Vrindavan for calm, positive focus', type: 'flute' },
+    { id: 'night_crickets', icon: '🌙', title: 'Midnight Crickets & Wind', tag: 'Night', mood: 'Night', desc: 'Late-night wildlife chirping with soft air flow', type: 'crickets' }
   ];
 
   let audioCtx = null;
@@ -298,62 +344,167 @@
     activeAudioNodes = [];
   }
 
-  function createNoiseBuffer(ctx, seconds = 3) {
+  function createNoiseBuffer(ctx, seconds = 4, kind = 'brown') {
     const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
     const data = buffer.getChannelData(0);
+    if (kind === 'white') {
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.45;
+      }
+      return buffer;
+    }
+    if (kind === 'pink') {
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < data.length; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+        b6 = white * 0.115926;
+      }
+      return buffer;
+    }
     let lastOut = 0;
     for (let i = 0; i < data.length; i++) {
       const white = Math.random() * 2 - 1;
-      data[i] = (lastOut + 0.04 * white) / 1.04;
-      lastOut = data[i];
-      data[i] *= 2.5;
+      lastOut = (lastOut + 0.03 * white) / 1.03;
+      data[i] = lastOut * 2.8;
     }
     return buffer;
   }
 
   function triggerBirdChirp(ctx, dest, highPitch = false) {
     const now = ctx.currentTime;
+    const notes = highPitch ? [2800, 3350, 2950] : [1320, 1760, 1980, 1540];
+    const freq = notes[Math.floor(Math.random() * notes.length)] * (0.95 + Math.random() * 0.12);
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    const baseFreq = highPitch ? (2400 + Math.random() * 1400) : (1500 + Math.random() * 900);
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * (1.15 + Math.random() * 0.25), now + 0.08);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.9, now + 0.18);
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.07);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.88, now + 0.17);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.045, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    gain.gain.linearRampToValueAtTime(highPitch ? 0.03 : 0.055, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
 
     osc.connect(gain);
     gain.connect(dest);
     osc.start(now);
-    osc.stop(now + 0.24);
+    osc.stop(now + 0.22);
+  }
+
+  function triggerCracklePop(ctx, dest) {
+    const now = ctx.currentTime;
+    const buf = createNoiseBuffer(ctx, 0.06, 'white');
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2400 + Math.random() * 2200;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.18 + Math.random() * 0.2, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(dest);
+    src.start(now);
+  }
+
+  function triggerZenChime(ctx, dest) {
+    const now = ctx.currentTime;
+    const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+    const freq = scale[Math.floor(Math.random() * scale.length)];
+    const osc = ctx.createOscillator();
+    const overtone = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    overtone.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    overtone.frequency.setValueAtTime(freq * 2, now);
+
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.08, now + 0.18);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
+
+    osc.connect(g);
+    overtone.connect(g);
+    g.connect(dest);
+    osc.start(now);
+    overtone.start(now);
+    osc.stop(now + 3.3);
+    overtone.stop(now + 3.3);
+  }
+
+  function triggerKrishnaFluteNote(ctx, dest, freq, dur = 0.75) {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const vibrato = ctx.createOscillator();
+    const vibGain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+
+    // Gentle bansuri vibrato
+    vibrato.type = 'sine';
+    vibrato.frequency.value = 5.2;
+    vibGain.gain.value = 3.5;
+    vibrato.connect(vibGain);
+    vibGain.connect(osc.frequency);
+
+    filter.type = 'lowpass';
+    filter.frequency.value = 1350;
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(dest);
+
+    osc.start(now);
+    vibrato.start(now);
+    osc.stop(now + dur + 0.05);
+    vibrato.stop(now + dur + 0.05);
   }
 
   function triggerThunder(ctx, dest) {
     const now = ctx.currentTime;
-    const buf = createNoiseBuffer(ctx, 2.5);
+    const buf = createNoiseBuffer(ctx, 3.0, 'brown');
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.loop = true;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(140, now);
+    filter.frequency.setValueAtTime(115, now);
+
+    const sub = ctx.createOscillator();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(52, now);
+    sub.frequency.exponentialRampToValueAtTime(31, now + 2.6);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.35, now + 0.4);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+    gain.gain.linearRampToValueAtTime(0.55, now + 0.35);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 2.9);
 
     src.connect(filter);
     filter.connect(gain);
+    sub.connect(gain);
     gain.connect(dest);
     src.start(now);
+    sub.start(now);
     setTimeout(() => {
-      try { src.stop(); src.disconnect(); } catch {}
-    }, 2500);
+      try { src.stop(); src.disconnect(); sub.stop(); sub.disconnect(); } catch {}
+    }, 3000);
   }
 
   function startTrackAudio(track) {
@@ -367,7 +518,23 @@
     masterGain.gain.value = musicVolume;
     masterGain.connect(audioCtx.destination);
 
-    const noiseBuf = createNoiseBuffer(audioCtx, 4);
+    const kindMap = {
+      rain: 'white',
+      thunder: 'pink',
+      wildlife: 'pink',
+      river: 'white',
+      ocean: 'brown',
+      brown: 'brown',
+      pink: 'pink',
+      alpha: 'brown',
+      fireplace: 'brown',
+      library: 'pink',
+      zen: 'brown',
+      flute: 'pink',
+      crickets: 'brown'
+    };
+
+    const noiseBuf = createNoiseBuffer(audioCtx, 4, kindMap[track.type] || 'brown');
     const noiseSrc = audioCtx.createBufferSource();
     noiseSrc.buffer = noiseBuf;
     noiseSrc.loop = musicLoop;
@@ -379,39 +546,164 @@
     };
 
     const filter = audioCtx.createBiquadFilter();
+    const noiseGain = audioCtx.createGain();
+
     if (track.type === 'rain') {
       filter.type = 'bandpass';
-      filter.frequency.value = 1100;
-      filter.Q.value = 0.7;
-    } else if (track.type === 'river') {
-      filter.type = 'lowpass';
-      filter.frequency.value = 650;
-    } else if (track.type === 'brown') {
-      filter.type = 'lowpass';
-      filter.frequency.value = 280;
+      filter.frequency.value = 1850;
+      filter.Q.value = 0.65;
+      noiseGain.gain.value = 0.52;
+      chirpTimer = setInterval(() => {
+        if (musicPlaying && Math.random() > 0.45) triggerCracklePop(audioCtx, masterGain);
+      }, 650);
     } else if (track.type === 'thunder') {
       filter.type = 'lowpass';
-      filter.frequency.value = 900;
+      filter.frequency.value = 950;
+      noiseGain.gain.value = 0.36;
+      triggerThunder(audioCtx, masterGain);
       thunderTimer = setInterval(() => {
-        if (musicPlaying && Math.random() > 0.45) triggerThunder(audioCtx, masterGain);
-      }, 4500);
+        if (musicPlaying && Math.random() > 0.35) triggerThunder(audioCtx, masterGain);
+      }, 5200);
     } else if (track.type === 'wildlife') {
       filter.type = 'bandpass';
-      filter.frequency.value = 500;
+      filter.frequency.value = 620;
       filter.Q.value = 0.5;
+      noiseGain.gain.value = 0.16;
+      triggerBirdChirp(audioCtx, masterGain, false);
       chirpTimer = setInterval(() => {
-        if (musicPlaying && Math.random() > 0.35) triggerBirdChirp(audioCtx, masterGain, false);
-      }, 1400);
+        if (musicPlaying && Math.random() > 0.25) triggerBirdChirp(audioCtx, masterGain, false);
+      }, 1150);
+    } else if (track.type === 'river') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 780;
+      filter.Q.value = 1.2;
+      noiseGain.gain.value = 0.5;
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      lfo.type = 'triangle';
+      lfo.frequency.value = 0.45;
+      lfoGain.gain.value = 340;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start();
+      activeAudioNodes.push(lfo);
+    } else if (track.type === 'ocean') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 360;
+      noiseGain.gain.value = 0.25;
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.11;
+      lfoGain.gain.value = 0.55;
+      lfo.connect(lfoGain);
+      lfoGain.connect(noiseGain.gain);
+      lfo.start();
+      activeAudioNodes.push(lfo);
+    } else if (track.type === 'brown') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 230;
+      noiseGain.gain.value = 0.85;
+    } else if (track.type === 'pink') {
+      filter.type = 'peaking';
+      filter.frequency.value = 1200;
+      filter.gain.value = 4;
+      noiseGain.gain.value = 0.72;
+    } else if (track.type === 'alpha') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 160;
+      noiseGain.gain.value = 0.12;
+      const oscL = audioCtx.createOscillator();
+      const oscR = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      oscL.type = 'sine';
+      oscR.type = 'sine';
+      oscL.frequency.value = 220;
+      oscR.frequency.value = 230;
+      g.gain.value = 0.12;
+      oscL.connect(g);
+      oscR.connect(g);
+      g.connect(masterGain);
+      oscL.start();
+      oscR.start();
+      activeAudioNodes.push(oscL, oscR);
+    } else if (track.type === 'fireplace') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 260;
+      noiseGain.gain.value = 0.42;
+      thunderTimer = setInterval(() => {
+        if (musicPlaying) {
+          triggerCracklePop(audioCtx, masterGain);
+          if (Math.random() > 0.6) setTimeout(() => musicPlaying && triggerCracklePop(audioCtx, masterGain), 120);
+        }
+      }, 360);
+    } else if (track.type === 'library') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 190;
+      noiseGain.gain.value = 0.22;
+      const hum = audioCtx.createOscillator();
+      const hg = audioCtx.createGain();
+      hum.type = 'triangle';
+      hum.frequency.value = 60;
+      hg.gain.value = 0.04;
+      hum.connect(hg);
+      hg.connect(masterGain);
+      hum.start();
+      activeAudioNodes.push(hum);
+    } else if (track.type === 'zen') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 150;
+      noiseGain.gain.value = 0.08;
+      triggerZenChime(audioCtx, masterGain);
+      chirpTimer = setInterval(() => {
+        if (musicPlaying) triggerZenChime(audioCtx, masterGain);
+      }, 3600);
+    } else if (track.type === 'flute') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 180;
+      noiseGain.gain.value = 0.04;
+
+      // Soft tanpura-like warm drone (Sa - Pa)
+      const sa = audioCtx.createOscillator();
+      const pa = audioCtx.createOscillator();
+      const dGain = audioCtx.createGain();
+      sa.type = 'sine';
+      pa.type = 'sine';
+      sa.frequency.value = 196.0; // G3
+      pa.frequency.value = 293.66; // D4
+      dGain.gain.value = 0.032;
+      sa.connect(dGain);
+      pa.connect(dGain);
+      dGain.connect(masterGain);
+      sa.start();
+      pa.start();
+      activeAudioNodes.push(sa, pa);
+
+      // Gentle Raag-inspired devotional flute melody (loops softly)
+      const melody = [
+        392.00, 440.00, 493.88, 587.33, 523.25, 493.88, 440.00, 392.00,
+        440.00, 493.88, 587.33, 659.25, 587.33, 493.88, 440.00, 392.00
+      ];
+      let step = 0;
+      triggerKrishnaFluteNote(audioCtx, masterGain, melody[0], 0.9);
+      step = 1;
+      chirpTimer = setInterval(() => {
+        if (!musicPlaying) return;
+        const note = melody[step % melody.length];
+        triggerKrishnaFluteNote(audioCtx, masterGain, note, 0.85);
+        step++;
+      }, 950);
     } else if (track.type === 'crickets') {
       filter.type = 'lowpass';
-      filter.frequency.value = 320;
+      filter.frequency.value = 240;
+      noiseGain.gain.value = 0.18;
       chirpTimer = setInterval(() => {
-        if (musicPlaying) triggerBirdChirp(audioCtx, masterGain, true);
-      }, 650);
+        if (musicPlaying) {
+          triggerBirdChirp(audioCtx, masterGain, true);
+          setTimeout(() => musicPlaying && triggerBirdChirp(audioCtx, masterGain, true), 160);
+        }
+      }, 920);
     }
-
-    const noiseGain = audioCtx.createGain();
-    noiseGain.gain.value = (track.type === 'wildlife' || track.type === 'crickets') ? 0.25 : 0.7;
 
     noiseSrc.connect(filter);
     filter.connect(noiseGain);
@@ -449,6 +741,9 @@
 
     const selectEl = document.getElementById('musicTrackSelect');
     if (selectEl) {
+      if (selectEl.options.length !== FOCUS_TRACKS.length) {
+        selectEl.innerHTML = FOCUS_TRACKS.map(t => `<option value="${t.id}">${t.icon} ${escapeHtml(t.title)} (${escapeHtml(t.mood || t.tag)})</option>`).join('');
+      }
       selectEl.value = currentTrackId || FOCUS_TRACKS[0].id;
     }
     if (track) {
@@ -548,6 +843,7 @@
     renderDonutStats();
     renderAnalyticsView();
     renderTimeSummaryCards();
+    updateTotalStudyCardUI();
     lucide.createIcons();
   }
 
@@ -1166,27 +1462,47 @@
   }
 
   // COUNTDOWN TIMER (e.g., 9:00 AM to 11:00 AM = 02:00:00 -> 00:00:00)
+  let lastTickMs = Date.now();
+
+  function applyElapsedTick(task) {
+    if (!task || isPaused) return;
+    const nowMs = Date.now();
+    const deltaSec = Math.floor((nowMs - lastTickMs) / 1000);
+    if (deltaSec <= 0) return;
+    lastTickMs += deltaSec * 1000;
+
+    const applied = Math.min(deltaSec, remainingSeconds);
+    remainingSeconds = Math.max(0, remainingSeconds - applied);
+    state.studySecondsToday = Number(state.studySecondsToday || 0) + applied;
+    state.totalStudySeconds = getTotalStudySeconds();
+    task.elapsedSeconds = Number(task.elapsedSeconds || 0) + applied;
+
+    const disp = document.getElementById('sessionTimerDisplay');
+    if (disp) disp.textContent = formatHMS(remainingSeconds);
+    updateTotalStudyCardUI();
+    const inlineTimer = document.querySelector(`[data-start-task="${task.id}"]`)?.closest('article')?.querySelector('.font-mono span');
+    if (inlineTimer) inlineTimer.textContent = formatHMS(remainingSeconds);
+
+    saveActiveSession(task.id, false, remainingSeconds, lastTickMs);
+    saveState();
+
+    if (remainingSeconds <= 0) {
+      clearInterval(sessionInterval);
+      sessionInterval = null;
+      isPaused = true;
+      clearActiveSessionStorage();
+      document.getElementById('activeTaskLabel').textContent = `${task.subject} (Time Up!)`;
+      renderTaskCards();
+      renderTimeline();
+      lucide.createIcons();
+    }
+  }
+
   function startCountdownLoop(task) {
     if (sessionInterval) clearInterval(sessionInterval);
-    sessionInterval = setInterval(() => {
-      if (remainingSeconds > 0) {
-        remainingSeconds--;
-        state.studySecondsToday++;
-        task.elapsedSeconds = Number(task.elapsedSeconds || 0) + 1;
-        document.getElementById('sessionTimerDisplay').textContent = formatHMS(remainingSeconds);
-        document.getElementById('sidebarStudyHours').textContent = `Today: ${(state.studySecondsToday / 3600).toFixed(1)} hrs`;
-        const inlineTimer = document.querySelector(`[data-start-task="${task.id}"]`)?.closest('article')?.querySelector('.font-mono span');
-        if (inlineTimer) inlineTimer.textContent = formatHMS(remainingSeconds);
-      } else {
-        clearInterval(sessionInterval);
-        sessionInterval = null;
-        isPaused = true;
-        document.getElementById('activeTaskLabel').textContent = `${task.subject} (Time Up!)`;
-        renderTaskCards();
-        renderTimeline();
-        lucide.createIcons();
-      }
-    }, 1000);
+    lastTickMs = Date.now();
+    saveActiveSession(task.id, false, remainingSeconds, lastTickMs);
+    sessionInterval = setInterval(() => applyElapsedTick(task), 1000);
   }
 
   function toggleTaskTimer(taskId) {
@@ -1198,6 +1514,7 @@
         clearInterval(sessionInterval);
         sessionInterval = null;
         isPaused = true;
+        saveActiveSession(task.id, true, remainingSeconds, Date.now());
         document.getElementById('activeTaskLabel').textContent = `${task.subject} (Paused)`;
       } else {
         if (remainingSeconds <= 0) remainingSeconds = getTaskDurationSeconds(task);
@@ -1233,6 +1550,7 @@
     remainingSeconds = getTaskDurationSeconds(task);
     isPaused = true;
     document.getElementById('sessionTimerDisplay').textContent = formatHMS(remainingSeconds);
+    saveActiveSession(task.id, true, remainingSeconds, Date.now());
     document.getElementById('activeTaskLabel').textContent = `${task.subject} (Reset)`;
     renderTaskCards();
     renderTimeline();
@@ -1247,6 +1565,7 @@
     remainingSeconds = 0;
     document.getElementById('activeTaskLabel').textContent = 'No task started';
     document.getElementById('sessionTimerDisplay').textContent = '00:00:00';
+    clearActiveSessionStorage();
     document.getElementById('stopSessionBtn').classList.add('hidden');
   }
 
@@ -1287,9 +1606,21 @@
       }
     };
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) syncDateRollover();
+      if (!document.hidden) {
+        syncDateRollover();
+        if (activeTaskId && !isPaused) {
+          const t = state.tasks.find(x => x.id === activeTaskId);
+          if (t) applyElapsedTick(t);
+        }
+      }
     });
-    window.addEventListener('focus', syncDateRollover);
+    window.addEventListener('focus', () => {
+      syncDateRollover();
+      if (activeTaskId && !isPaused) {
+        const t = state.tasks.find(x => x.id === activeTaskId);
+        if (t) applyElapsedTick(t);
+      }
+    });
 
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
@@ -1597,6 +1928,10 @@
         subItems.forEach(s => { s.done = checked; });
       }
 
+      const progAfter = taskProgress(task);
+      if (progAfter.completed && activeTaskId === task.id) {
+        killStopwatch();
+      }
       saveState();
       renderAll();
     });
@@ -1961,12 +2296,7 @@
       if (!btn) return;
       selectedDate = btn.dataset.calDate;
       document.querySelectorAll('.dateInput').forEach(el => { el.value = selectedDate; });
-      if (activeTaskId) {
-        const activeTask = state.tasks.find(t => t.id === activeTaskId);
-        if (activeTask && activeTask.date !== selectedDate) {
-          killStopwatch();
-        }
-      }
+      // Keep running task timer alive when browsing other dates on the calendar
       renderAll();
     });
 
@@ -2076,7 +2406,58 @@
       }
     };
 
+    const restoreActiveSessionOnLoad = () => {
+      try {
+        const raw = localStorage.getItem(ACTIVE_SESSION_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved?.taskId) return;
+        const task = state.tasks.find(t => t.id === saved.taskId);
+        if (!task) {
+          clearActiveSessionStorage();
+          return;
+        }
+        if (taskProgress(task).completed) {
+          clearActiveSessionStorage();
+          return;
+        }
+        activeTaskId = task.id;
+        remainingSeconds = Math.max(0, Number(saved.remainingSeconds || 0));
+        isPaused = !!saved.isPaused;
+        if (!isPaused && saved.lastTickAt) {
+          const missedSec = Math.max(0, Math.floor((Date.now() - Number(saved.lastTickAt)) / 1000));
+          const applied = Math.min(missedSec, remainingSeconds);
+          remainingSeconds = Math.max(0, remainingSeconds - applied);
+          state.studySecondsToday = Number(state.studySecondsToday || 0) + applied;
+          state.totalStudySeconds = getTotalStudySeconds();
+          task.elapsedSeconds = Number(task.elapsedSeconds || 0) + applied;
+          saveState();
+        }
+        document.getElementById('sessionTimerDisplay').textContent = formatHMS(remainingSeconds);
+        document.getElementById('stopSessionBtn').classList.remove('hidden');
+        if (remainingSeconds <= 0) {
+          isPaused = true;
+          clearActiveSessionStorage();
+          document.getElementById('activeTaskLabel').textContent = `${task.subject} (Time Up!)`;
+        } else if (isPaused) {
+          document.getElementById('activeTaskLabel').textContent = `${task.subject} (Paused)`;
+        } else {
+          document.getElementById('activeTaskLabel').textContent = `${task.subject} (${task.chapters.length} ch)`;
+          startCountdownLoop(task);
+        }
+      } catch {}
+    };
+
+    const hideLoader = () => {
+      const loader = document.getElementById('appLoader');
+      if (!loader) return;
+      loader.style.opacity = '0';
+      setTimeout(() => loader.remove(), 500);
+    };
+
+    restoreActiveSessionOnLoad();
     renderAll();
     autoPullGitHubOnLoad();
+    setTimeout(hideLoader, 350);
   });
 })();

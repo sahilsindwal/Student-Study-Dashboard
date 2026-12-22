@@ -24,8 +24,25 @@
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen lg:h-screen lg:overflow-hidden">
+  <!-- App Loading Splash Screen with Logo -->
+  <div id="appLoader" class="fixed inset-0 z-[999] bg-[#0f172a] flex flex-col items-center justify-center gap-4 transition-opacity duration-500">
+    <div class="relative">
+      <div class="w-24 h-24 rounded-3xl overflow-hidden shadow-2xl shadow-indigo-500/40 ring-4 ring-indigo-500/30 animate-pulse">
+        <img src="assets/logo.svg" alt="Sahil Sindwal Study Room Logo" class="w-full h-full object-cover" />
+      </div>
+    </div>
+    <div class="text-center">
+      <h2 class="text-white font-extrabold text-lg tracking-wide">Sahil Sindwal</h2>
+      <p class="text-indigo-300 text-xs font-medium tracking-widest uppercase mt-0.5">Loading Study Room...</p>
+    </div>
+    <div class="w-40 h-1 rounded-full bg-slate-800 overflow-hidden">
+      <div class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 animate-[loaderBar_1.2s_ease-in-out_infinite]"></div>
+    </div>
+  </div>
+
   <div class="flex min-h-screen lg:h-screen lg:overflow-hidden">
     <!-- Left Sidebar -->
     <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-[#0f172a] text-slate-200 flex flex-col justify-between overflow-y-auto custom-scroll transform -translate-x-full lg:translate-x-0 transition-transform duration-200 border-r border-slate-800">
@@ -34,8 +51,8 @@
         <!-- Brand -->
         <div class="p-5 border-b border-slate-800 flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/30">
-              <i data-lucide="graduation-cap" class="w-5 h-5 text-white"></i>
+            <div class="w-10 h-10 rounded-xl overflow-hidden shadow-lg shadow-indigo-600/30 ring-2 ring-indigo-500/40 shrink-0">
+              <img src="assets/logo.svg" alt="SS Logo" class="w-full h-full object-cover" />
             </div>
             <div>
               <h1 class="font-bold text-sm text-white leading-tight">Sahil Sindwal</h1>
@@ -689,6 +706,18 @@
               <div class="flex items-center justify-between mt-2">
                 <span id="sessionTimerDisplay" class="text-2xl font-mono font-bold">00:00:00</span>
                 <button id="stopSessionBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold hidden">Stop & Save</button>
+              </div>
+            </div>
+
+            <!-- Total Study Time Card (Persistent across refresh) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Study Time</p>
+                <p id="rightTotalStudyTime" class="text-xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400 leading-tight mt-0.5">00:00:00</p>
+                <p id="rightTodayStudyTime" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Today: 0.0 hrs</p>
+              </div>
+              <div class="w-11 h-11 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <i data-lucide="clock" class="w-5 h-5"></i>
               </div>
             </div>
           </div>

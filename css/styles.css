@@ -180,3 +180,9 @@
   0%, 100% { transform: scaleY(0.35); }
   50% { transform: scaleY(1.15); }
 }
+
+@keyframes loaderBar {
+  0% { width: 10%; margin-left: 0%; }
+  50% { width: 55%; margin-left: 25%; }
+  100% { width: 10%; margin-left: 90%; }
+}

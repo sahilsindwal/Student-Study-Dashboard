@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="ssGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#ssGrad)"/>
+  <path d="M60 28L24 46L60 64L96 46L60 28Z" fill="#ffffff" fill-opacity="0.95"/>
+  <path d="M36 53V73C36 80 47 86 60 86C73 86 84 80 84 73V53L60 65L36 53Z" fill="#e0e7ff"/>
+  <path d="M90 50V76" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="90" cy="79" r="4" fill="#fde047"/>
+  <text x="60" y="106" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#ffffff" letter-spacing="2">SS</text>
+</svg>
