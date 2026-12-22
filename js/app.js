@@ -327,51 +327,61 @@
     const savedSubEl = document.getElementById('timeSavedSub');
     const plannedEl = document.getElementById('overallPlannedTimeValue');
     const plannedSubEl = document.getElementById('overallPlannedTimeSub');
-    if (!savedEl || !plannedEl) return;
+    const wasteEl = document.getElementById('rightWasteTime');
+    const wasteSubEl = document.getElementById('rightWasteSub');
 
     let totalPlannedSec = 0;
-    let totalSavedSec = 0;
+    let totalEarnedSavedSec = 0;
+    let totalLateWasteSec = 0;
+    let totalOvertimeWasteSec = 0;
     let completedCount = 0;
 
-    let totalWastedSec = 0;
     state.tasks.forEach(task => {
       const plannedSec = getTaskDurationSeconds(task);
       totalPlannedSec += plannedSec;
-      const wastedSec = Math.max(0, Number(task.wastedSeconds || 0));
-      totalWastedSec += wastedSec;
+
+      // Late start waste (recorded when started after scheduled startTime)
+      const lateSec = Math.max(0, Number(task.wastedSeconds || 0));
+      totalLateWasteSec += lateSec;
+
+      const isActive = activeTaskId === task.id;
+      const savedRem = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : plannedSec;
+      const remSec = isActive ? remainingSeconds : savedRem;
+      const overtimeSec = remSec < 0 ? Math.abs(remSec) : 0;
+      totalOvertimeWasteSec += overtimeSec;
 
       const p = taskProgress(task);
-      const remSec = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : plannedSec;
-      const overtimeSec = remSec < 0 ? Math.abs(remSec) : 0;
-
       if (p.completed) {
         completedCount++;
         const spentSec = Number(task.elapsedSeconds || 0);
-        if (spentSec > 0) {
-          totalSavedSec += (plannedSec - spentSec);
-        }
-        if (overtimeSec > 0) {
-          totalSavedSec -= overtimeSec;
+        if (spentSec > 0 && spentSec < plannedSec) {
+          totalEarnedSavedSec += (plannedSec - spentSec);
         }
       }
-      totalSavedSec -= wastedSec;
     });
 
-    plannedEl.textContent = formatDurationShort(totalPlannedSec);
+    const totalWasteSec = totalLateWasteSec + totalOvertimeWasteSec;
+    // Net saving time = earned saved time minus total waste time, clamped at 0 so it never shows '-'
+    const netSavedSec = Math.max(0, totalEarnedSavedSec - totalWasteSec);
+
+    if (plannedEl) plannedEl.textContent = formatDurationShort(totalPlannedSec);
     if (plannedSubEl) plannedSubEl.textContent = `${state.tasks.length} scheduled tasks`;
 
-    if (totalSavedSec >= 0) {
-      savedEl.textContent = `+${formatDurationShort(totalSavedSec)}`;
+    if (savedEl) {
+      savedEl.textContent = `+${formatDurationShort(netSavedSec)}`;
       savedEl.className = 'text-lg font-extrabold font-mono text-emerald-700 dark:text-emerald-300 leading-tight';
-    } else {
-      savedEl.textContent = formatDurationShort(totalSavedSec);
-      savedEl.className = 'text-lg font-extrabold font-mono text-amber-600 dark:text-amber-300 leading-tight';
     }
     if (savedSubEl) {
-      savedSubEl.textContent = completedCount ? `${completedCount} done • time earned` : 'Complete a task to earn';
+      savedSubEl.textContent = totalWasteSec > 0
+        ? `-${formatDurationShort(totalWasteSec)} cut from waste`
+        : `${completedCount} completed`;
+    }
+
+    if (wasteEl) wasteEl.textContent = formatHMS(totalWasteSec);
+    if (wasteSubEl) {
+      wasteSubEl.textContent = `Late: ${formatDurationShort(totalLateWasteSec)} · OT: ${formatDurationShort(totalOvertimeWasteSec)}`;
     }
   }
-
 
   // --- FOCUS MUSIC ENGINE (Wildlife, Rain, Forest, Deep Focus) ---
   const FOCUS_TRACKS = [
@@ -910,6 +920,7 @@
     renderAnalyticsView();
     renderTimeSummaryCards();
     updateTotalStudyCardUI();
+    renderTimeSummaryCards();
     lucide.createIcons();
   }
 
