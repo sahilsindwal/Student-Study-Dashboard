@@ -119,14 +119,32 @@
     return Math.max(Number(state.totalStudySeconds || 0), histTotal + Number(state.studySecondsToday || 0));
   }
 
+  function getStudySecondsForDate(dateKey) {
+    const todayKey = getLocalDateKey();
+    if (dateKey === todayKey) {
+      return Number(state.studySecondsToday || 0);
+    }
+    return Number((state.history && state.history[dateKey] && state.history[dateKey].studySeconds) || 0);
+  }
+
   function updateTotalStudyCardUI() {
-    const totalSec = getTotalStudySeconds();
     const totalEl = document.getElementById('rightTotalStudyTime');
     const todayEl = document.getElementById('rightTodayStudyTime');
     const sbHoursEl = document.getElementById('sidebarStudyHours');
-    if (totalEl) totalEl.textContent = formatHMS(totalSec);
-    if (todayEl) todayEl.textContent = `Today: ${(state.studySecondsToday / 3600).toFixed(1)} hrs`;
-    if (sbHoursEl) sbHoursEl.textContent = `Today: ${(state.studySecondsToday / 3600).toFixed(1)} hrs`;
+    const daySec = getStudySecondsForDate(selectedDate);
+    const totalSec = getTotalStudySeconds();
+    const isToday = selectedDate === getLocalDateKey();
+    if (totalEl) totalEl.textContent = formatHMS(daySec);
+    if (todayEl) {
+      todayEl.textContent = isToday
+        ? `Today: ${(daySec / 3600).toFixed(1)} hrs · All-time: ${(totalSec / 3600).toFixed(1)}h`
+        : `${selectedDate}: ${(daySec / 3600).toFixed(1)} hrs`;
+    }
+    if (sbHoursEl) {
+      sbHoursEl.textContent = isToday
+        ? `Today: ${(daySec / 3600).toFixed(1)} hrs`
+        : `${selectedDate}: ${(daySec / 3600).toFixed(1)} hrs`;
+    }
   }
 
   function saveActiveSession(taskId, paused, remSec, startedAtMs = Date.now()) {
@@ -356,7 +374,8 @@
     let totalOvertimeWasteSec = 0;
     let completedCount = 0;
 
-    state.tasks.forEach(task => {
+    const dayTasks = getTasksForSelectedDate();
+    dayTasks.forEach(task => {
       const plannedSec = getTaskDurationSeconds(task);
       totalPlannedSec += plannedSec;
 
@@ -385,7 +404,7 @@
     const netSavedSec = Math.max(0, totalEarnedSavedSec - totalWasteSec);
 
     if (plannedEl) plannedEl.textContent = formatDurationShort(totalPlannedSec);
-    if (plannedSubEl) plannedSubEl.textContent = `${state.tasks.length} scheduled tasks`;
+    if (plannedSubEl) plannedSubEl.textContent = `${dayTasks.length} scheduled (${selectedDate})`;
 
     if (savedEl) {
       savedEl.textContent = `+${formatDurationShort(netSavedSec)}`;
@@ -1198,6 +1217,9 @@
                 ` : ''}
               </div>
               <div class="flex items-center gap-1.5">
+                <button data-reuse-task="${task.id}" title="Copy this task to tomorrow / another date" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Reuse
+                </button>
                 <button data-edit-task="${task.id}" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition">
                   <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Task
                 </button>
@@ -2156,6 +2178,46 @@
 
       const resetBtn = e.target.closest('[data-reset-task]');
       if (resetBtn) return resetTaskTimer(resetBtn.dataset.resetTask);
+
+      const reuseBtn = e.target.closest('[data-reuse-task]');
+      if (reuseBtn) {
+        const srcId = reuseBtn.dataset.reuseTask;
+        const src = state.tasks.find(t => t.id === srcId);
+        if (!src) return;
+        const baseD = new Date((src.date || selectedDate) + 'T00:00:00');
+        baseD.setDate(baseD.getDate() + 1);
+        const defaultNextDate = getLocalDateKey(baseD);
+        let targetDate = defaultNextDate;
+        try {
+          const picked = window.prompt('Reuse task for date (YYYY-MM-DD):', defaultNextDate);
+          if (picked === null) return;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(picked.trim())) targetDate = picked.trim();
+        } catch {}
+        const newId = 't_' + Date.now();
+        const clonedChapters = (src.chapters || []).map((ch, idx) => ({
+          ...ch,
+          id: 'c_' + Date.now() + '_' + idx,
+          done: false
+        }));
+        const clonedTask = {
+          id: newId,
+          subject: src.subject,
+          startTime: src.startTime,
+          endTime: src.endTime,
+          date: targetDate,
+          chapters: clonedChapters,
+          elapsedSeconds: 0,
+          wastedSeconds: 0,
+          completed: false
+        };
+        clonedTask.remainingSeconds = getTaskDurationSeconds(clonedTask);
+        state.tasks.push(clonedTask);
+        selectedDate = targetDate;
+        editingTaskId = newId;
+        saveState();
+        renderAll();
+        return;
+      }
 
       const editBtn = e.target.closest('[data-edit-task]');
       if (editBtn) {
