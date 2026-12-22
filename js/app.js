@@ -204,11 +204,13 @@
   }
 
   function formatHMS(totalSec) {
-    const s = Math.max(0, Math.floor(totalSec));
+    const num = Number(totalSec) || 0;
+    const sign = num < 0 ? '-' : '';
+    const s = Math.abs(Math.floor(num));
     const h = String(Math.floor(s / 3600)).padStart(2, '0');
     const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
     const sec = String(s % 60).padStart(2, '0');
-    return `${h}:${m}:${sec}`;
+    return `${sign}${h}:${m}:${sec}`;
   }
 
   function getTasksForSelectedDate() {
@@ -267,6 +269,43 @@
     return `${sign}${m}m`;
   }
 
+
+  function getTaskTimeVisuals(task) {
+    const plannedSec = Math.max(1, getTaskDurationSeconds(task));
+    const isActive = activeTaskId === task.id;
+    const savedRem = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : plannedSec;
+    const remSec = isActive ? remainingSeconds : savedRem;
+    const elapsedSec = Math.max(0, plannedSec - remSec);
+    const ratio = Math.min(1, Math.max(0, elapsedSec / plannedSec));
+    const isOvertime = remSec < 0;
+    const overtimeSec = isOvertime ? Math.abs(remSec) : 0;
+
+    // Light red (254, 202, 202) -> Dark red (153, 27, 27)
+    const r = Math.round(254 + (153 - 254) * ratio);
+    const g = Math.round(202 + (27 - 202) * ratio);
+    const b = Math.round(202 + (27 - 202) * ratio);
+
+    // Dark mode: (127, 29, 29) -> (69, 10, 10)
+    const dr = Math.round(127 + (69 - 127) * ratio);
+    const dg = Math.round(29 + (10 - 29) * ratio);
+    const db = Math.round(29 + (10 - 29) * ratio);
+
+    const hasStarted = isActive || (typeof task.remainingSeconds === 'number' && task.remainingSeconds !== plannedSec);
+    const bgOpacity = task.completed ? 0 : (isOvertime ? 0.52 : (hasStarted ? (0.14 + ratio * 0.36) : 0));
+
+    return {
+      plannedSec,
+      remSec,
+      overtimeSec,
+      ratio,
+      isOvertime,
+      hasStarted,
+      bgOpacity,
+      lightStyle: `linear-gradient(135deg, rgba(${r}, ${g}, ${b}, ${bgOpacity}), rgba(${Math.max(90, r - 35)}, ${Math.max(10, g - 20)}, ${Math.max(10, b - 20)}, ${Math.min(0.65, bgOpacity + 0.12)}))`,
+      darkStyle: `rgba(${dr}, ${dg}, ${db}, ${Math.min(0.6, bgOpacity + 0.08)})`
+    };
+  }
+
   function renderTimeSummaryCards() {
     const savedEl = document.getElementById('timeSavedValue');
     const savedSubEl = document.getElementById('timeSavedSub');
@@ -282,11 +321,18 @@
       const plannedSec = getTaskDurationSeconds(task);
       totalPlannedSec += plannedSec;
       const p = taskProgress(task);
+      const remSec = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : plannedSec;
+      const overtimeSec = remSec < 0 ? Math.abs(remSec) : 0;
+
       if (p.completed) {
         completedCount++;
         const spentSec = Number(task.elapsedSeconds || 0);
         if (spentSec > 0) {
           totalSavedSec += (plannedSec - spentSec);
+        }
+        // Subtract any minus/overtime extra duration from overall saved time
+        if (overtimeSec > 0) {
+          totalSavedSec -= overtimeSec;
         }
       }
     });
@@ -949,6 +995,47 @@
       : 'Next Up: All tasks completed!';
   }
 
+
+  function renderTaskChaptersHorizontal(task) {
+    const groups = [];
+    const map = new Map();
+    (task.chapters || []).forEach(ch => {
+      const key = (ch.title || '').trim().toLowerCase();
+      if (!map.has(key)) {
+        const grp = { title: ch.title, items: [] };
+        map.set(key, grp);
+        groups.push(grp);
+      }
+      map.get(key).items.push(ch);
+    });
+
+    return groups.map(grp => {
+      const subItems = grp.items.filter(i => i.subtopic);
+      const mainItem = grp.items.find(i => !i.subtopic) || grp.items[0];
+      return `
+        <div class="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 px-2.5 py-1.5">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" data-toggle-ch="${task.id}:${mainItem.id}" ${mainItem.done ? 'checked' : ''} class="rounded accent-emerald-600" />
+            <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 ${mainItem.done ? 'line-through opacity-70' : ''}">
+              <span class="text-slate-500 dark:text-slate-400 font-medium">ch:</span> ${escapeHtml(grp.title)}
+            </span>
+          </label>
+          ${subItems.length ? `
+            <span class="text-slate-300 dark:text-slate-600 text-xs">|</span>
+            <div class="inline-flex flex-wrap items-center gap-1">
+              ${subItems.map(stItem => `
+                <label class="inline-flex items-center gap-1 cursor-pointer px-2 py-0.5 rounded-lg bg-white/90 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400/60 transition">
+                  <input type="checkbox" data-toggle-ch="${task.id}:${stItem.id}" ${stItem.done ? 'checked' : ''} class="rounded accent-emerald-600" />
+                  <span class="text-[11px] text-slate-700 dark:text-slate-300 ${stItem.done ? 'line-through opacity-70' : ''}">${escapeHtml(stItem.subtopic)}</span>
+                </label>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
   function renderTaskCards() {
     const grid = document.getElementById('taskCardsGrid');
     const dayTasks = getTasksForSelectedDate();
@@ -973,15 +1060,17 @@
           : 'bg-indigo-600 hover:bg-indigo-700 text-white';
       const startBtnLabel = isRunning ? 'Pause' : isThisPaused ? 'Resume' : 'Start Now';
       const startBtnIcon = isRunning ? 'pause' : 'play';
+      const tv = getTaskTimeVisuals(task);
       const cardClass = p.completed
         ? 'task-card-completed'
-        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800';
+        : tv.isOvertime
+          ? 'bg-white dark:bg-slate-900 border-rose-500/70 task-card-overtime'
+          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800';
 
       return `
-        <article class="relative overflow-hidden rounded-2xl border p-5 shadow-sm transition ${cardClass}">
-          <div class="pointer-events-none select-none absolute -right-2 -bottom-3 text-6xl font-black uppercase tracking-tighter text-slate-900/[0.04] dark:text-white/[0.04]">
-            ${escapeHtml(task.subject)}
-          </div>
+        <article class="relative overflow-hidden rounded-2xl border p-4 shadow-sm transition ${cardClass}">
+          <div class="task-card-time-bg" style="opacity: ${tv.bgOpacity > 0 ? 1 : 0}; background: ${tv.lightStyle};"></div>
+
 
           <div class="relative z-10 space-y-3">
             <div class="flex items-start justify-between gap-2">
@@ -1008,53 +1097,19 @@
               <span>📅 ${task.date}</span>
             </div>
 
-            ${isThisTaskActive ? `
-              <div class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-900/5 dark:bg-white/5 inline-flex items-center gap-1.5">
-                ⏱ Time Left: <span>${formatHMS(remainingSeconds)}</span>
+            ${(isThisTaskActive || tv.isOvertime) ? `
+              <div class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 ${
+                tv.isOvertime
+                  ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border border-rose-500/40'
+                  : 'bg-slate-900/5 dark:bg-white/5'
+              }">
+                ⏱ ${tv.isOvertime ? 'Overtime:' : 'Time Left:'} <span>${formatHMS(tv.remSec)}</span>
               </div>
             ` : ''}
 
             <!-- Chapters & Sub-topics Checklist (Grouped like sketch: Subject -> chapter : -> sub topics:) -->
-            <div class="space-y-3 pl-2">
-              ${(() => {
-                const groups = [];
-                const map = new Map();
-                (task.chapters || []).forEach(ch => {
-                  const key = (ch.title || '').trim().toLowerCase();
-                  if (!map.has(key)) {
-                    const grp = { title: ch.title, items: [] };
-                    map.set(key, grp);
-                    groups.push(grp);
-                  }
-                  map.get(key).items.push(ch);
-                });
-
-                return groups.map(grp => {
-                  const subItems = grp.items.filter(i => i.subtopic);
-                  const mainItem = grp.items.find(i => !i.subtopic) || grp.items[0];
-                  return `
-                    <div class="space-y-1.5">
-                      <label class="flex items-start gap-2 cursor-pointer">
-                        <input type="checkbox" data-toggle-ch="${task.id}:${mainItem.id}" ${mainItem.done ? 'checked' : ''} class="mt-1 rounded accent-emerald-600" />
-                        <div class="text-sm font-semibold text-slate-800 dark:text-slate-100 ${mainItem.done ? 'line-through opacity-70' : ''}">
-                          <span class="text-slate-500 dark:text-slate-400 font-medium">chapter :</span> ${escapeHtml(grp.title)}
-                        </div>
-                      </label>
-                      ${subItems.length ? `
-                        <div class="pl-7 space-y-1">
-                          <div class="text-xs font-medium text-indigo-600 dark:text-indigo-400">sub topics:</div>
-                          ${subItems.map(stItem => `
-                            <label class="flex items-center gap-2 cursor-pointer pl-3">
-                              <input type="checkbox" data-toggle-ch="${task.id}:${stItem.id}" ${stItem.done ? 'checked' : ''} class="rounded accent-emerald-600" />
-                              <span class="text-xs text-slate-700 dark:text-slate-300 ${stItem.done ? 'line-through opacity-70' : ''}">${escapeHtml(stItem.subtopic)}</span>
-                            </label>
-                          `).join('')}
-                        </div>
-                      ` : ''}
-                    </div>
-                  `;
-                }).join('');
-              })()}
+            <div class="flex flex-wrap items-center gap-2">
+              ${renderTaskChaptersHorizontal(task)}
             </div>
 
             <!-- Chapter-Based Progress Bar -->
@@ -1471,11 +1526,12 @@
     if (deltaSec <= 0) return;
     lastTickMs += deltaSec * 1000;
 
-    const applied = Math.min(deltaSec, remainingSeconds);
-    remainingSeconds = Math.max(0, remainingSeconds - applied);
-    state.studySecondsToday = Number(state.studySecondsToday || 0) + applied;
+    const wasPositive = remainingSeconds > 0;
+    remainingSeconds = remainingSeconds - deltaSec;
+    task.remainingSeconds = remainingSeconds;
+    state.studySecondsToday = Number(state.studySecondsToday || 0) + deltaSec;
     state.totalStudySeconds = getTotalStudySeconds();
-    task.elapsedSeconds = Number(task.elapsedSeconds || 0) + applied;
+    task.elapsedSeconds = Number(task.elapsedSeconds || 0) + deltaSec;
 
     const disp = document.getElementById('sessionTimerDisplay');
     if (disp) disp.textContent = formatHMS(remainingSeconds);
@@ -1486,15 +1542,19 @@
     saveActiveSession(task.id, false, remainingSeconds, lastTickMs);
     saveState();
 
-    if (remainingSeconds <= 0) {
-      clearInterval(sessionInterval);
-      sessionInterval = null;
-      isPaused = true;
-      clearActiveSessionStorage();
-      document.getElementById('activeTaskLabel').textContent = `${task.subject} (Time Up!)`;
+    if (wasPositive && remainingSeconds <= 0) {
+      document.getElementById('activeTaskLabel').textContent = `${task.subject} (Overtime)`;
       renderTaskCards();
       renderTimeline();
       lucide.createIcons();
+    } else if (remainingSeconds < 0) {
+      const card = document.querySelector(`[data-start-task="${task.id}"]`)?.closest('article');
+      const bg = card?.querySelector('.task-card-time-bg');
+      if (bg) {
+        const tv = getTaskTimeVisuals(task);
+        bg.style.opacity = '1';
+        bg.style.background = tv.lightStyle;
+      }
     }
   }
 
@@ -1531,7 +1591,7 @@
     if (sessionInterval) clearInterval(sessionInterval);
     activeTaskId = taskId;
     isPaused = false;
-    remainingSeconds = getTaskDurationSeconds(task);
+    remainingSeconds = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : getTaskDurationSeconds(task);
     document.getElementById('activeTaskLabel').textContent = `${task.subject} (${task.chapters.length} ch)`;
     document.getElementById('sessionTimerDisplay').textContent = formatHMS(remainingSeconds);
     document.getElementById('stopSessionBtn').classList.remove('hidden');
@@ -1929,8 +1989,11 @@
       }
 
       const progAfter = taskProgress(task);
-      if (progAfter.completed && activeTaskId === task.id) {
-        killStopwatch();
+      if (progAfter.completed) {
+        if (activeTaskId === task.id) {
+          task.remainingSeconds = remainingSeconds;
+          killStopwatch();
+        }
       }
       saveState();
       renderAll();
@@ -2435,11 +2498,7 @@
         }
         document.getElementById('sessionTimerDisplay').textContent = formatHMS(remainingSeconds);
         document.getElementById('stopSessionBtn').classList.remove('hidden');
-        if (remainingSeconds <= 0) {
-          isPaused = true;
-          clearActiveSessionStorage();
-          document.getElementById('activeTaskLabel').textContent = `${task.subject} (Time Up!)`;
-        } else if (isPaused) {
+        if (isPaused) {
           document.getElementById('activeTaskLabel').textContent = `${task.subject} (Paused)`;
         } else {
           document.getElementById('activeTaskLabel').textContent = `${task.subject} (${task.chapters.length} ch)`;

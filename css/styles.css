@@ -186,3 +186,26 @@
   50% { width: 55%; margin-left: 25%; }
   100% { width: 10%; margin-left: 90%; }
 }
+
+
+/* Task card full-background time bar (light red -> dark red as time runs out / overtime) */
+.task-card-time-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease, background 0.8s ease;
+  background: linear-gradient(135deg, rgba(254, 202, 202, 0.35), rgba(248, 113, 113, 0.25));
+}
+.dark .task-card-time-bg {
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.22), rgba(127, 29, 29, 0.32));
+}
+@keyframes taskTimePulse {
+  0%, 100% { filter: saturate(1) brightness(1); }
+  50% { filter: saturate(1.25) brightness(0.94); }
+}
+.task-card-overtime {
+  animation: taskTimePulse 2.4s ease-in-out infinite;
+}
+
