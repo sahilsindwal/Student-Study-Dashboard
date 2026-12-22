@@ -270,6 +270,27 @@
   }
 
 
+
+  function getScheduledStartMs(task) {
+    if (!task?.date || !task?.startTime) return null;
+    const [y, m, d] = task.date.split('-').map(Number);
+    const [hh, mm] = task.startTime.split(':').map(Number);
+    if (!y || !m || !d || Number.isNaN(hh) || Number.isNaN(mm)) return null;
+    return new Date(y, m - 1, d, hh, mm, 0, 0).getTime();
+  }
+
+  function recordLateStartIfNeeded(task) {
+    if (!task || typeof task.wastedSeconds === 'number') return;
+    const schedMs = getScheduledStartMs(task);
+    if (!schedMs) return;
+    const nowMs = Date.now();
+    if (nowMs > schedMs) {
+      task.wastedSeconds = Math.floor((nowMs - schedMs) / 1000);
+    } else {
+      task.wastedSeconds = 0;
+    }
+  }
+
   function getTaskTimeVisuals(task) {
     const plannedSec = Math.max(1, getTaskDurationSeconds(task));
     const isActive = activeTaskId === task.id;
@@ -280,18 +301,13 @@
     const isOvertime = remSec < 0;
     const overtimeSec = isOvertime ? Math.abs(remSec) : 0;
 
-    // Light red (254, 202, 202) -> Dark red (153, 27, 27)
-    const r = Math.round(254 + (153 - 254) * ratio);
-    const g = Math.round(202 + (27 - 202) * ratio);
-    const b = Math.round(202 + (27 - 202) * ratio);
-
-    // Dark mode: (127, 29, 29) -> (69, 10, 10)
-    const dr = Math.round(127 + (69 - 127) * ratio);
-    const dg = Math.round(29 + (10 - 29) * ratio);
-    const db = Math.round(29 + (10 - 29) * ratio);
+    // Pure light red rgb(255, 180, 180) -> Pure red rgb(255, 0, 0)
+    const r = 255;
+    const g = Math.round(180 * (1 - ratio));
+    const b = Math.round(180 * (1 - ratio));
 
     const hasStarted = isActive || (typeof task.remainingSeconds === 'number' && task.remainingSeconds !== plannedSec);
-    const bgOpacity = task.completed ? 0 : (isOvertime ? 0.52 : (hasStarted ? (0.14 + ratio * 0.36) : 0));
+    const bgOpacity = task.completed ? 0 : (isOvertime ? 0.58 : (hasStarted ? (0.16 + ratio * 0.42) : 0));
 
     return {
       plannedSec,
@@ -301,8 +317,8 @@
       isOvertime,
       hasStarted,
       bgOpacity,
-      lightStyle: `linear-gradient(135deg, rgba(${r}, ${g}, ${b}, ${bgOpacity}), rgba(${Math.max(90, r - 35)}, ${Math.max(10, g - 20)}, ${Math.max(10, b - 20)}, ${Math.min(0.65, bgOpacity + 0.12)}))`,
-      darkStyle: `rgba(${dr}, ${dg}, ${db}, ${Math.min(0.6, bgOpacity + 0.08)})`
+      lightStyle: `linear-gradient(135deg, rgba(${r}, ${g}, ${b}, ${bgOpacity}), rgba(255, ${Math.max(0, Math.round(g * 0.6))}, ${Math.max(0, Math.round(b * 0.6))}, ${Math.min(0.72, bgOpacity + 0.12)}))`,
+      darkStyle: `rgba(255, ${Math.round(60 * (1 - ratio))}, ${Math.round(60 * (1 - ratio))}, ${Math.min(0.55, bgOpacity + 0.06)})`
     };
   }
 
@@ -317,9 +333,13 @@
     let totalSavedSec = 0;
     let completedCount = 0;
 
+    let totalWastedSec = 0;
     state.tasks.forEach(task => {
       const plannedSec = getTaskDurationSeconds(task);
       totalPlannedSec += plannedSec;
+      const wastedSec = Math.max(0, Number(task.wastedSeconds || 0));
+      totalWastedSec += wastedSec;
+
       const p = taskProgress(task);
       const remSec = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : plannedSec;
       const overtimeSec = remSec < 0 ? Math.abs(remSec) : 0;
@@ -330,11 +350,11 @@
         if (spentSec > 0) {
           totalSavedSec += (plannedSec - spentSec);
         }
-        // Subtract any minus/overtime extra duration from overall saved time
         if (overtimeSec > 0) {
           totalSavedSec -= overtimeSec;
         }
       }
+      totalSavedSec -= wastedSec;
     });
 
     plannedEl.textContent = formatDurationShort(totalPlannedSec);
@@ -1009,11 +1029,22 @@
       map.get(key).items.push(ch);
     });
 
-    return groups.map(grp => {
-      const subItems = grp.items.filter(i => i.subtopic);
+    const sortedGroups = groups.map((grp, idx) => {
+      const subItems = grp.items.filter(i => i.subtopic).map((stItem, sIdx) => ({ stItem, sIdx }));
+      subItems.sort((a, b) => {
+        if (!!a.stItem.done !== !!b.stItem.done) return a.stItem.done ? 1 : -1;
+        return a.sIdx - b.sIdx;
+      });
       const mainItem = grp.items.find(i => !i.subtopic) || grp.items[0];
-      return `
-        <div class="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 px-2.5 py-1.5">
+      const grpDone = subItems.length ? subItems.every(x => x.stItem.done) && !!mainItem?.done : !!mainItem?.done;
+      return { grp, idx, mainItem, subItems: subItems.map(x => x.stItem), grpDone };
+    }).sort((a, b) => {
+      if (a.grpDone !== b.grpDone) return a.grpDone ? 1 : -1;
+      return a.idx - b.idx;
+    });
+
+    return sortedGroups.map(({ grp, mainItem, subItems, grpDone }) => `
+        <div class="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 px-2.5 py-1.5 ${grpDone ? 'opacity-65' : ''}">
           <label class="inline-flex items-center gap-1.5 cursor-pointer">
             <input type="checkbox" data-toggle-ch="${task.id}:${mainItem.id}" ${mainItem.done ? 'checked' : ''} class="rounded accent-emerald-600" />
             <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 ${mainItem.done ? 'line-through opacity-70' : ''}">
@@ -1024,7 +1055,7 @@
             <span class="text-slate-300 dark:text-slate-600 text-xs">|</span>
             <div class="inline-flex flex-wrap items-center gap-1">
               ${subItems.map(stItem => `
-                <label class="inline-flex items-center gap-1 cursor-pointer px-2 py-0.5 rounded-lg bg-white/90 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400/60 transition">
+                <label class="inline-flex items-center gap-1 cursor-pointer px-2 py-0.5 rounded-lg bg-white/90 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400/60 transition ${stItem.done ? 'opacity-60' : ''}">
                   <input type="checkbox" data-toggle-ch="${task.id}:${stItem.id}" ${stItem.done ? 'checked' : ''} class="rounded accent-emerald-600" />
                   <span class="text-[11px] text-slate-700 dark:text-slate-300 ${stItem.done ? 'line-through opacity-70' : ''}">${escapeHtml(stItem.subtopic)}</span>
                 </label>
@@ -1032,8 +1063,7 @@
             </div>
           ` : ''}
         </div>
-      `;
-    }).join('');
+      `).join('');
   }
 
   function renderTaskCards() {
@@ -1108,7 +1138,7 @@
             ` : ''}
 
             <!-- Chapters & Sub-topics Checklist (Grouped like sketch: Subject -> chapter : -> sub topics:) -->
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="task-chapters-scroll flex flex-wrap items-center gap-2">
               ${renderTaskChaptersHorizontal(task)}
             </div>
 

@@ -209,3 +209,37 @@
   animation: taskTimePulse 2.4s ease-in-out infinite;
 }
 
+
+
+/* Task card chapters/subtopics scrollable area with subtle animated transparent effect */
+.task-chapters-scroll {
+  max-height: 124px;
+  overflow-y: auto;
+  position: relative;
+  padding: 0.35rem 0.45rem;
+  border-radius: 0.85rem;
+  background: linear-gradient(120deg, rgba(255,255,255,0.22), rgba(226,232,240,0.12), rgba(255,255,255,0.22));
+  background-size: 220% 220%;
+  animation: taskScrollGlow 7s ease-in-out infinite;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+.dark .task-chapters-scroll {
+  background: linear-gradient(120deg, rgba(15,23,42,0.25), rgba(51,65,85,0.14), rgba(15,23,42,0.25));
+  background-size: 220% 220%;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+.task-chapters-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.task-chapters-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.task-chapters-scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.28);
+}
+@keyframes taskScrollGlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
