@@ -309,8 +309,25 @@
     const g = Math.round(180 * (1 - ratio));
     const b = Math.round(180 * (1 - ratio));
 
+    const prog = typeof taskProgress === 'function' ? taskProgress(task) : { completed: !!task.completed };
+    const isCompleted = !!task.completed || !!prog.completed;
     const hasStarted = isActive || (typeof task.remainingSeconds === 'number' && task.remainingSeconds !== plannedSec);
-    const bgOpacity = task.completed ? 0 : (isOvertime ? 0.58 : (hasStarted ? (0.16 + ratio * 0.42) : 0));
+
+    if (isCompleted && !isOvertime) {
+      return {
+        plannedSec,
+        remSec,
+        overtimeSec: 0,
+        ratio,
+        isOvertime: false,
+        hasStarted,
+        bgOpacity: 1,
+        lightStyle: 'linear-gradient(135deg, #dcfce7 0%, #d1fae5 100%)',
+        darkStyle: 'linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(5, 150, 105, 0.28))'
+      };
+    }
+
+    const bgOpacity = isOvertime ? 0.58 : (hasStarted ? (0.16 + ratio * 0.42) : 0);
 
     return {
       plannedSec,
@@ -1109,11 +1126,11 @@
         ? 'task-card-completed'
         : tv.isOvertime
           ? 'bg-white dark:bg-slate-900 border-rose-500/70 task-card-overtime'
-          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800';
+          : (p.completed ? 'bg-[#dcfce7] dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-500/70' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800');
 
       return `
         <article class="relative overflow-hidden rounded-2xl border p-4 shadow-sm transition ${cardClass}">
-          <div class="task-card-time-bg" style="opacity: ${tv.bgOpacity > 0 ? 1 : 0}; background: ${tv.lightStyle};"></div>
+          <div class="task-card-time-bg" style="opacity: ${tv.bgOpacity > 0 ? 1 : 0}; background: ${document.documentElement.classList.contains('dark') ? tv.darkStyle : tv.lightStyle};"></div>
 
 
           <div class="relative z-10 space-y-3">
