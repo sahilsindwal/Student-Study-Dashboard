@@ -556,29 +556,3 @@ button, a, .nav-link {
   background: rgba(148, 163, 184, 0.32);
   border-radius: 9999px;
 }
-
-
-/* v61: Accent variables, drag-and-drop, inspector & toasts */
-:root {
-  --accent-primary: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-soft: rgba(79, 70, 229, 0.14);
-}
-[data-accent="emerald"] { --accent-primary: #059669; --accent-hover: #047857; --accent-soft: rgba(5, 150, 105, 0.15); }
-[data-accent="sky"]     { --accent-primary: #0284c7; --accent-hover: #0369a1; --accent-soft: rgba(2, 132, 199, 0.15); }
-[data-accent="amber"]   { --accent-primary: #d97706; --accent-hover: #b45309; --accent-soft: rgba(217, 119, 6, 0.16); }
-[data-accent="rose"]    { --accent-primary: #e11d48; --accent-hover: #be123c; --accent-soft: rgba(225, 29, 72, 0.15); }
-
-.bg-indigo-600 { background-color: var(--accent-primary) !important; }
-.hover\:bg-indigo-700:hover { background-color: var(--accent-hover) !important; }
-
-.task-drag-over {
-  outline: 2px dashed var(--accent-primary);
-  outline-offset: 3px;
-  transform: scale(1.01);
-}
-.task-dragging { opacity: 0.55; }
-.v61-toast {
-  pointer-events: auto;
-  animation: reminderToastSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}

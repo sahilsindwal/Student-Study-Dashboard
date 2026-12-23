@@ -26,7 +26,7 @@
     };
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="css/styles.css?v=61" />
+  <link rel="stylesheet" href="css/styles.css?v=60clean" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
@@ -717,13 +717,7 @@
             </div>
           </div>
         
-          <div id="subjectTimeBreakdownCard" class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-3">
-            <div class="flex items-center justify-between">
-              <h4 class="text-sm font-bold">Subject Time Breakdown (Planned vs Actual)</h4>
-              <span class="text-[11px] text-slate-500 dark:text-slate-400">All scheduled tasks</span>
-            </div>
-            <div id="subjectTimeBreakdownList" class="space-y-2.5 text-xs"></div>
-          </div>
+
 </section>
 
         <!-- Right Sidebar (Live Panels - Independent Scroll) -->
@@ -899,56 +893,13 @@
               </p>
             </div>
           </div>
-        
-            <div class="relative pt-5 border-t border-slate-200/70 dark:border-slate-700/60 space-y-5">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="p-5 rounded-2xl border border-white/40 dark:border-slate-700/60 bg-white/55 dark:bg-slate-900/45 backdrop-blur-md space-y-2">
-                  <div class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                    <i data-lucide="clock-alert" class="w-4 h-4 text-indigo-500 shrink-0"></i>
-                    <span>Custom Reminder Lead Time</span>
-                  </div>
-                  <p class="text-xs text-slate-600 dark:text-slate-300">Trigger alert before scheduled task start.</p>
-                  <select id="reminderLeadTimeSelect" class="mt-2 w-full px-3 py-2 rounded-xl text-xs font-semibold bg-white/90 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
-                    <option value="2">2 min before</option>
-                    <option value="5" selected>5 min before</option>
-                    <option value="10">10 min before</option>
-                    <option value="15">15 min before</option>
-                  </select>
-                </div>
-
-                <div class="p-5 rounded-2xl border border-white/40 dark:border-slate-700/60 bg-white/55 dark:bg-slate-900/45 backdrop-blur-md space-y-3">
-                  <div class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                    <i data-lucide="palette" class="w-4 h-4 text-indigo-500 shrink-0"></i>
-                    <span>Theme Mode &amp; Accent Picker</span>
-                  </div>
-                  <div class="flex items-center gap-1.5" id="themeModeGroup">
-                    <button type="button" data-theme-mode="light" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-slate-700">Light</button>
-                    <button type="button" data-theme-mode="dark" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-slate-700">Dark</button>
-                    <button type="button" data-theme-mode="system" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-slate-700">System</button>
-                  </div>
-                  <div class="flex items-center gap-2 pt-1" id="accentPickerGroup">
-                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">Accent:</span>
-                    <button type="button" data-accent="indigo" title="Indigo" class="w-6 h-6 rounded-full bg-indigo-600 ring-2 ring-offset-2 ring-transparent"></button>
-                    <button type="button" data-accent="emerald" title="Emerald" class="w-6 h-6 rounded-full bg-emerald-600 ring-2 ring-offset-2 ring-transparent"></button>
-                    <button type="button" data-accent="sky" title="Sky" class="w-6 h-6 rounded-full bg-sky-600 ring-2 ring-offset-2 ring-transparent"></button>
-                    <button type="button" data-accent="amber" title="Amber" class="w-6 h-6 rounded-full bg-amber-500 ring-2 ring-offset-2 ring-transparent"></button>
-                    <button type="button" data-accent="rose" title="Rose" class="w-6 h-6 rounded-full bg-rose-600 ring-2 ring-offset-2 ring-transparent"></button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span class="text-xs text-slate-500 dark:text-slate-400">Replay first-time walkthrough anytime.</span>
-                <button type="button" id="replayTourBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Replay Onboarding Tour</button>
-              </div>
-            </div>
-</section>
+        </section>
       </div>
     </div>
   </div>
 
-  <script src="js/github-db.js?v=61"></script>
-  <script src="js/app.js?v=61"></script>
+  <script src="js/github-db.js?v=60clean"></script>
+  <script src="js/app.js?v=60clean"></script>
 
   <!-- Transparent Animated GitHub Upload / Download Overlay -->
   <div id="ghSyncOverlay" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950/35 backdrop-blur-md transition-opacity duration-300 opacity-0">
@@ -974,38 +925,5 @@
       if (l) { l.style.opacity = '0'; setTimeout(function () { if (l.parentNode) l.remove(); }, 400); }
     }, 4000);
   </script>
-
-  <!-- v61: Toast Notifications Stack -->
-  <div id="toastStack" class="fixed bottom-4 right-4 z-[150] flex flex-col gap-2.5 w-[92vw] max-w-sm pointer-events-none"></div>
-
-  <!-- v61: Slide-over Task Inspector Drawer -->
-  <div id="taskInspectorBackdrop" class="fixed inset-0 z-[140] bg-slate-950/50 backdrop-blur-xs hidden"></div>
-  <aside id="taskInspectorDrawer" class="fixed top-0 right-0 h-full w-full max-w-md z-[145] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl translate-x-full transition-transform duration-300 flex flex-col">
-    <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-      <div>
-        <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Task Inspector</span>
-        <h3 id="inspectorTitle" class="text-lg font-extrabold text-slate-900 dark:text-white truncate">Task Details</h3>
-      </div>
-      <button type="button" id="closeInspectorBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:opacity-90">Close</button>
-    </div>
-    <div id="inspectorBody" class="flex-1 overflow-y-auto p-5 space-y-4 custom-scroll text-sm"></div>
-  </aside>
-
-  <!-- v61: Onboarding Tour Modal -->
-  <div id="onboardingModal" class="fixed inset-0 z-[160] bg-slate-950/65 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <span id="tourStepBadge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">Step 1 of 3</span>
-        <button type="button" id="skipTourBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">Skip</button>
-      </div>
-      <h3 id="tourTitle" class="text-xl font-extrabold text-slate-900 dark:text-white">Welcome to Study Room</h3>
-      <p id="tourDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
-      <div class="flex items-center justify-between pt-2">
-        <button type="button" id="prevTourBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700">Back</button>
-        <button type="button" id="nextTourBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Next</button>
-      </div>
-    </div>
-  </div>
-
 </body>
 </html>
