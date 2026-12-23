@@ -386,8 +386,9 @@ table {
 .wb-8 { left: 93%; width: 10px; height: 10px; animation-duration: 5.8s; animation-delay: 1.3s; }
 
 /* v51: Global smooth scrolling & gentle animations */
+/* v55: Native 60fps scrolling without CSS scroll-behavior lag on wheel/trackpad */
 html, body, main, section, .custom-scroll, #reminderHistoryList {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
 }
 button, a, input, select, textarea, .nav-link {
@@ -400,4 +401,158 @@ button, a, input, select, textarea, .nav-link {
   .welcome-bubbles .wb {
     animation: none;
   }
+}
+
+
+/* v55: Fix middle-column scroll lag (GPU compositing + paint containment) */
+main > section.custom-scroll {
+  overscroll-behavior-y: contain;
+  transform: translateZ(0);
+  will-change: scroll-position;
+  contain: layout style paint;
+}
+.welcome-bubbles .wb {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+.workspace-progress-fill .bubble {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+/* Pause heavy scrollbar glow/flow repaints on scroll track to stop frame drops */
+.custom-scroll::-webkit-scrollbar-thumb {
+  animation: none !important;
+}
+/* Lighter backdrop blur on sticky header during scroll */
+header.backdrop-blur-xl {
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+/* Prevent expensive transitions on every form input during fast scroll */
+button, a, .nav-link {
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.15s ease;
+}
+
+
+/* v56: Unified 60fps smooth scrolling & motion across Left, Center, and Right panes */
+.pane-scroll {
+  scroll-behavior: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  transform: translateZ(0);
+  will-change: scroll-position;
+  contain: layout style paint;
+  scrollbar-gutter: stable;
+}
+
+@keyframes panePanelReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.pane-scroll-center > div,
+.pane-scroll-center > section,
+.pane-scroll-right > div,
+.pane-scroll-right > section {
+  animation: panePanelReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pane-scroll-center article,
+.pane-scroll-right > div {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.pane-scroll-center article:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+.pane-scroll-left .nav-link {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, color 0.18s ease;
+}
+.pane-scroll-left .nav-link:hover {
+  transform: translate3d(3px, 0, 0);
+}
+
+.pane-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.pane-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pane-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 9999px;
+  animation: none !important;
+}
+.pane-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane-scroll,
+  .pane-scroll-center > div,
+  .pane-scroll-right > div,
+  .pane-scroll-center article,
+  .pane-scroll-left .nav-link {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+
+/* v57: Match middle-column smoothness across Left Menu (#sidebar) & Right Panel (<aside>) */
+.pane-scroll-left,
+.pane-scroll-right {
+  scroll-behavior: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  transform: translate3d(0, 0, 0);
+  will-change: scroll-position;
+  contain: layout style paint;
+  scrollbar-gutter: stable;
+}
+
+.pane-scroll-left {
+  background-image: linear-gradient(180deg, rgba(99, 102, 241, 0.06) 0%, rgba(15, 23, 42, 0) 28%);
+}
+
+.pane-scroll-left .nav-link {
+  position: relative;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.pane-scroll-left .nav-link:hover {
+  transform: translate3d(4px, 0, 0);
+}
+.pane-scroll-left .nav-link.active {
+  box-shadow: inset 3px 0 0 #818cf8;
+}
+
+.pane-scroll-right > div {
+  animation: panePanelReveal 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.pane-scroll-right > div:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+/* Subtle scrollbar styling for left & right panes */
+.pane-scroll-left::-webkit-scrollbar,
+.pane-scroll-right::-webkit-scrollbar {
+  width: 6px;
+}
+.pane-scroll-left::-webkit-scrollbar-thumb {
+  background: rgba(129, 140, 248, 0.28);
+  border-radius: 9999px;
+}
+.pane-scroll-right::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 9999px;
 }

@@ -26,7 +26,7 @@
     };
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="css/styles.css?v=51" />
+  <link rel="stylesheet" href="css/styles.css?v=58" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
@@ -51,7 +51,7 @@
 
   <div class="flex min-h-screen lg:h-screen lg:overflow-hidden">
     <!-- Left Sidebar -->
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-[#0f172a] text-slate-200 flex flex-col justify-between overflow-y-auto custom-scroll transform -translate-x-full lg:translate-x-0 transition-transform duration-200 border-r border-slate-800">
+    <aside id="sidebar" class="pane-scroll pane-scroll-left fixed inset-y-0 left-0 z-40 w-64 bg-[#0f172a] text-slate-200 flex flex-col justify-between overflow-y-auto custom-scroll transform -translate-x-full lg:translate-x-0 transition-transform duration-200 border-r border-slate-800">
       <div class="sidebar-rain-layer" aria-hidden="true"></div>
       <div>
         <!-- Brand -->
@@ -214,7 +214,7 @@
       <div id="workspaceViews" class="flex-1 min-h-0 flex flex-col">
         <main class="flex-1 min-h-0 p-4 sm:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start xl:items-stretch xl:overflow-hidden">
         <!-- Center Column (Independent Scroll) -->
-        <section class="xl:col-span-8 space-y-6 xl:h-full xl:overflow-y-auto xl:pr-2 custom-scroll">
+        <section class="pane-scroll pane-scroll-center xl:col-span-8 space-y-6 xl:h-full xl:overflow-y-auto xl:pr-2 custom-scroll">
           <!-- Full-Width Welcome Back Animated Progress Banner -->
           <div class="welcome-progress-banner relative overflow-hidden rounded-2xl px-5 py-4 border border-indigo-200/70 dark:border-indigo-700/50 bg-white/90 dark:bg-slate-900/90 shadow-sm w-full">
             <div id="welcomeProgressFill" class="welcome-progress-fill" style="width: 0%;"></div>
@@ -716,7 +716,7 @@
         </section>
 
         <!-- Right Sidebar (Live Panels - Independent Scroll) -->
-        <aside class="xl:col-span-4 space-y-6 xl:h-full xl:overflow-y-auto xl:pl-1 xl:pr-2 custom-scroll">
+        <aside class="pane-scroll pane-scroll-right xl:col-span-4 space-y-6 xl:h-full xl:overflow-y-auto xl:pl-1 xl:pr-2 custom-scroll">
           <!-- Time Saved & Overall Scheduled Time Cards -->
           <div class="grid grid-cols-2 gap-3">
             <div class="bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-white dark:from-emerald-500/20 dark:via-emerald-950/30 dark:to-slate-900 rounded-2xl border border-emerald-300/70 dark:border-emerald-700/60 p-3.5 shadow-sm">
@@ -893,8 +893,8 @@
     </div>
   </div>
 
-  <script src="js/github-db.js?v=51"></script>
-  <script src="js/app.js?v=51"></script>
+  <script src="js/github-db.js?v=58"></script>
+  <script src="js/app.js?v=58"></script>
 
   <!-- Transparent Animated GitHub Upload / Download Overlay -->
   <div id="ghSyncOverlay" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950/35 backdrop-blur-md transition-opacity duration-300 opacity-0">
@@ -914,5 +914,11 @@
       </div>
     </div>
   </div>
+  <script>
+    setTimeout(function () {
+      var l = document.getElementById('appLoader');
+      if (l) { l.style.opacity = '0'; setTimeout(function () { if (l.parentNode) l.remove(); }, 400); }
+    }, 4000);
+  </script>
 </body>
 </html>

@@ -1,3 +1,11 @@
+
+  window.addEventListener('error', (ev) => {
+    try {
+      const el = document.getElementById('reminderTasksStatus');
+      if (el && !el.textContent) el.textContent = '';
+    } catch {}
+  });
+
 (() => {
   const STORAGE_KEY = 'sahil_study_room_state_v2';
   const THEME_KEY = 'sahil_study_room_theme_v1';
@@ -1846,7 +1854,6 @@
     renderAll();
   }
 
-  document.
   function initBulkTransferTasksUI() {
     const dateInput = document.getElementById('transferTargetDate');
     const btn = document.getElementById('transferDayTasksBtn');
@@ -1903,7 +1910,7 @@
     });
   }
 
-  addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', () => {
     initReminderBellUI();
     initBulkTransferTasksUI();
     const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
@@ -3417,3 +3424,55 @@
   }, true);
 
 })();
+
+
+  (function initSmoothPaneMomentum() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const selectors = ['.pane-scroll-left', '.pane-scroll-right', '.pane-scroll-center'];
+    const states = new WeakMap();
+
+    const attach = (el) => {
+      if (!el || states.has(el)) return;
+      const st = { target: el.scrollTop, raf: 0, lastScrollTop: el.scrollTop };
+      states.set(el, st);
+
+      const step = () => {
+        const cur = el.scrollTop;
+        const diff = st.target - cur;
+        if (Math.abs(diff) < 0.6) {
+          el.scrollTop = st.target;
+          st.raf = 0;
+          return;
+        }
+        const factor = el.classList.contains('pane-scroll-center') ? 0.19 : 0.14;
+        st.lastScrollTop = cur + diff * factor;
+        el.scrollTop = st.lastScrollTop;
+        st.raf = requestAnimationFrame(step);
+      };
+
+      el.addEventListener('scroll', () => {
+        if (!st.raf) st.target = el.scrollTop;
+      }, { passive: true });
+
+      el.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.deltaMode !== 0) return;
+        const maxScroll = el.scrollHeight - el.clientHeight;
+        if (maxScroll <= 2) return;
+        const nextTarget = Math.max(0, Math.min(maxScroll, (st.raf ? st.target : el.scrollTop) + e.deltaY * 0.92));
+        if (Math.abs(nextTarget - el.scrollTop) < 1) return;
+        e.preventDefault();
+        st.target = nextTarget;
+        if (!st.raf) st.raf = requestAnimationFrame(step);
+      }, { passive: false });
+    };
+
+    const bindAll = () => {
+      selectors.forEach(sel => document.querySelectorAll(sel).forEach(attach));
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bindAll, { once: true });
+    } else {
+      bindAll();
+    }
+  })();
