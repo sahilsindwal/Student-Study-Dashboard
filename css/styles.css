@@ -243,3 +243,25 @@
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
 }
+
+/* GitHub Sync Transparent Overlay Animations */
+@keyframes ghSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes ghFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes ghBarMove {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+@keyframes ghPop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.gh-sync-spin { animation: ghSpin 0.9s linear infinite; }
+.gh-sync-float { animation: ghFloat 1.2s ease-in-out infinite; }
+.gh-sync-bar { animation: ghBarMove 1.25s ease-in-out infinite; }
+.gh-sync-pop { animation: ghPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }

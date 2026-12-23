@@ -111,6 +111,81 @@
 
   const ACTIVE_SESSION_KEY = 'sahil_study_active_session_v1';
 
+  let ghOverlayTimer = null;
+  function showGhSyncOverlay(mode = 'upload', title = '', sub = '') {
+    const el = document.getElementById('ghSyncOverlay');
+    const ring = document.getElementById('ghSyncRing');
+    const wrap = document.getElementById('ghSyncIconWrap');
+    const icon = document.getElementById('ghSyncIconText');
+    const titleEl = document.getElementById('ghSyncTitle');
+    const subEl = document.getElementById('ghSyncSub');
+    const bar = document.getElementById('ghSyncBar');
+    if (!el) return;
+    if (ghOverlayTimer) { clearTimeout(ghOverlayTimer); ghOverlayTimer = null; }
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+    requestAnimationFrame(() => el.classList.remove('opacity-0'));
+
+    if (ring) {
+      ring.className = 'absolute inset-0 rounded-full border-4 border-indigo-500/20 border-t-indigo-500 gh-sync-spin';
+    }
+    if (wrap) {
+      wrap.className = 'w-11 h-11 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center gh-sync-float';
+    }
+    if (icon) icon.textContent = mode === 'download' ? '↓' : '↑';
+    if (titleEl) titleEl.textContent = title || (mode === 'download' ? 'Downloading from GitHub...' : 'Uploading to GitHub...');
+    if (subEl) subEl.textContent = sub || (mode === 'download' ? 'Fetching your latest study data' : 'Saving your study data safely');
+    if (bar) {
+      bar.style.width = '40%';
+      bar.className = 'h-full rounded-full bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500 gh-sync-bar';
+    }
+  }
+
+  function finishGhSyncOverlay(success = true, title = '', sub = '') {
+    const el = document.getElementById('ghSyncOverlay');
+    const ring = document.getElementById('ghSyncRing');
+    const wrap = document.getElementById('ghSyncIconWrap');
+    const icon = document.getElementById('ghSyncIconText');
+    const titleEl = document.getElementById('ghSyncTitle');
+    const subEl = document.getElementById('ghSyncSub');
+    const bar = document.getElementById('ghSyncBar');
+    if (!el) return;
+
+    if (success) {
+      if (ring) ring.className = 'absolute inset-0 rounded-full border-4 border-emerald-500/80';
+      if (wrap) wrap.className = 'w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center gh-sync-pop shadow-lg shadow-emerald-500/30';
+      if (icon) icon.textContent = '✓';
+      if (titleEl) titleEl.textContent = title || 'Sync Successful!';
+      if (subEl) subEl.textContent = sub || 'Everything is up to date';
+      if (bar) {
+        bar.style.width = '100%';
+        bar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+      }
+      ghOverlayTimer = setTimeout(() => hideGhSyncOverlay(), 1400);
+    } else {
+      if (ring) ring.className = 'absolute inset-0 rounded-full border-4 border-rose-500/80';
+      if (wrap) wrap.className = 'w-11 h-11 rounded-2xl bg-rose-500 text-white flex items-center justify-center gh-sync-pop';
+      if (icon) icon.textContent = '✕';
+      if (titleEl) titleEl.textContent = title || 'Sync Failed';
+      if (subEl) subEl.textContent = sub || 'Please check your repo details';
+      if (bar) {
+        bar.style.width = '100%';
+        bar.className = 'h-full rounded-full bg-rose-500';
+      }
+      ghOverlayTimer = setTimeout(() => hideGhSyncOverlay(), 2200);
+    }
+  }
+
+  function hideGhSyncOverlay() {
+    const el = document.getElementById('ghSyncOverlay');
+    if (!el) return;
+    el.classList.add('opacity-0');
+    setTimeout(() => {
+      el.classList.remove('flex');
+      el.classList.add('hidden');
+    }, 280);
+  }
+
   function getTotalStudySeconds() {
     const histTotal = Object.entries(state.history || {}).reduce((sum, [dateKey, item]) => {
       if (dateKey === getLocalDateKey()) return sum;
@@ -165,28 +240,57 @@
   }
 
 
+  function normalizeStateForToday(raw) {
+    const todayKey = getLocalDateKey();
+    const st = {
+      ...defaultState,
+      ...(raw || {}),
+      history: { ...(raw?.history || {}) },
+      syllabus: Array.isArray(raw?.syllabus) && raw.syllabus.length ? raw.syllabus : structuredClone(defaultSyllabus)
+    };
+
+    const histKeys = Object.keys(st.history).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+    const inferredLastDate = st.lastStudyDate || (histKeys.length ? histKeys[histKeys.length - 1] : todayKey);
+
+    if (inferredLastDate !== todayKey) {
+      // Archive previous day's studySecondsToday safely without data loss
+      const prevHist = st.history[inferredLastDate] || {};
+      const prevSec = Math.max(Number(prevHist.studySeconds || 0), Number(st.studySecondsToday || 0));
+      st.history[inferredLastDate] = {
+        ...prevHist,
+        date: inferredLastDate,
+        studySeconds: prevSec,
+        updatedAt: prevHist.updatedAt || new Date().toISOString()
+      };
+      // Strictly load today's studySeconds (0 if starting fresh today)
+      st.studySecondsToday = Number(st.history[todayKey]?.studySeconds || 0);
+    } else if (st.history[todayKey] && typeof st.history[todayKey].studySeconds === 'number') {
+      st.studySecondsToday = Math.max(Number(st.studySecondsToday || 0), Number(st.history[todayKey].studySeconds || 0));
+    }
+
+    st.lastStudyDate = todayKey;
+    return st;
+  }
+
   function loadState() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (!saved) return structuredClone(defaultState);
-      return {
-        ...defaultState,
-        ...saved,
-        syllabus: Array.isArray(saved.syllabus) && saved.syllabus.length ? saved.syllabus : structuredClone(defaultSyllabus)
-      };
+      if (!saved) return normalizeStateForToday(structuredClone(defaultState));
+      return normalizeStateForToday(saved);
     } catch {
-      return structuredClone(defaultState);
+      return normalizeStateForToday(structuredClone(defaultState));
     }
   }
 
   function saveState() {
     const todayKey = getLocalDateKey();
     state.history = state.history || {};
+    state.lastStudyDate = todayKey;
     state.totalStudySeconds = getTotalStudySeconds();
     state.history[todayKey] = {
       date: todayKey,
       tasks: state.tasks,
-      studySeconds: state.studySecondsToday,
+      studySeconds: Number(state.studySecondsToday || 0),
       updatedAt: new Date().toISOString()
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -2518,15 +2622,18 @@
       }
       try {
         status.textContent = `Loading ${filePath} from ${cfg.owner}/${cfg.repo}...`;
+        showGhSyncOverlay('download', 'Downloading from GitHub...', `Fetching ${filePath}`);
         const remote = await GitHubDB.pullLatestData(cfg, filePath);
-        state = { ...defaultState, ...remote };
+        state = normalizeStateForToday(remote);
         saveState();
         renderAll();
         document.getElementById('syncBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Synced with GitHub';
         status.textContent = `Loaded ${filePath} from ${cfg.owner}/${cfg.repo}!`;
         loadBox?.classList.add('hidden');
+        finishGhSyncOverlay(true, 'Download Complete!', `${filePath} loaded successfully`);
       } catch (err) {
         status.textContent = `Error: ${err.message}`;
+        finishGhSyncOverlay(false, 'Download Failed', err.message);
       }
     });
 
@@ -2545,6 +2652,7 @@
       }
       try {
         status.textContent = `Saving daily snapshot to ${cfg.owner}/${cfg.repo}...`;
+        showGhSyncOverlay('upload', 'Uploading to GitHub...', `Saving to ${cfg.owner}/${cfg.repo}`);
         const res = await GitHubDB.pushDailySnapshot(cfg, state, {
           latestPath: 'data/study-data.json',
           historyDir: 'data/history'
@@ -2552,8 +2660,10 @@
         document.getElementById('syncBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Synced with GitHub';
         status.textContent = `Saved ${res.latestPath} and ${res.historyPath} in ${cfg.owner}/${cfg.repo}!`;
         saveBox?.classList.add('hidden');
+        finishGhSyncOverlay(true, 'Upload Complete!', 'Data saved to GitHub successfully');
       } catch (err) {
         status.textContent = `Error: ${err.message}`;
+        finishGhSyncOverlay(false, 'Upload Failed', err.message);
       }
     });
 
@@ -2667,11 +2777,11 @@
         const localUpdated = Date.parse(localSaved?.history?.[getLocalDateKey()]?.updatedAt || 0) || 0;
         const hasRemoteTasks = Array.isArray(remote.tasks) && remote.tasks.length > 0;
         if (hasRemoteTasks && (remoteUpdated >= localUpdated || !localSaved)) {
-          state = {
+          state = normalizeStateForToday({
             ...defaultState,
             ...remote,
             syllabus: Array.isArray(remote.syllabus) && remote.syllabus.length ? remote.syllabus : defaultSyllabus
-          };
+          });
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderAll();
           document.getElementById('syncBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Synced with GitHub';

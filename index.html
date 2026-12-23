@@ -768,5 +768,24 @@
 
   <script src="js/github-db.js"></script>
   <script src="js/app.js"></script>
+
+  <!-- Transparent Animated GitHub Upload / Download Overlay -->
+  <div id="ghSyncOverlay" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950/35 backdrop-blur-md transition-opacity duration-300 opacity-0">
+    <div class="relative w-[300px] max-w-[90vw] rounded-3xl border border-white/25 dark:border-slate-700/60 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl shadow-2xl p-6 text-center space-y-3">
+      <div class="relative mx-auto w-16 h-16 flex items-center justify-center">
+        <div id="ghSyncRing" class="absolute inset-0 rounded-full border-4 border-indigo-500/20 border-t-indigo-500 gh-sync-spin"></div>
+        <div id="ghSyncIconWrap" class="w-11 h-11 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center gh-sync-float">
+          <span id="ghSyncIconText" class="text-2xl font-bold leading-none">↑</span>
+        </div>
+      </div>
+      <div>
+        <h4 id="ghSyncTitle" class="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">Uploading to GitHub...</h4>
+        <p id="ghSyncSub" class="text-xs text-slate-600 dark:text-slate-300 mt-1">Saving your study data safely</p>
+      </div>
+      <div class="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+        <div id="ghSyncBar" class="h-full w-2/5 rounded-full bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500 gh-sync-bar"></div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
