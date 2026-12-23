@@ -55,7 +55,14 @@ const GitHubDB = (() => {
   }
 
   async function getFileSha(cfg, path) {
-    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}?ref=${cfg.branch}&_t=${Date.now()}`;
+    const owner = encodeURIComponent((cfg.owner || '').trim());
+    const repo = encodeURIComponent((cfg.repo || '').trim());
+    const branch = encodeURIComponent((cfg.branch || 'main').trim());
+    if (!/^[A-Za-z0-9_.-]+$/.test(cfg.owner || '') || !/^[A-Za-z0-9_.-]+$/.test(cfg.repo || '')) {
+      throw new Error('Invalid GitHub owner or repository name.');
+    }
+    const cleanPath = String(path || '').replace(/^\/+/, '').replace(/\.\./g, '');
+    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${cleanPath}?ref=${branch}&_t=${Date.now()}`;
     const res = await fetch(url, {
       headers: {
         Authorization: `Bearer ${cfg.token}`,
@@ -70,7 +77,10 @@ const GitHubDB = (() => {
 
   async function putFile(cfg, path, contentObj, message) {
     const sha = await getFileSha(cfg, path);
-    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`;
+    const owner = encodeURIComponent((cfg.owner || '').trim());
+    const repo = encodeURIComponent((cfg.repo || '').trim());
+    const cleanPath = String(path || '').replace(/^\/+/, '').replace(/\.\./g, '');
+    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${cleanPath}`;
     const body = {
       message,
       content: toBase64Utf8(JSON.stringify(contentObj, null, 2)),
@@ -89,7 +99,7 @@ const GitHubDB = (() => {
     });
     if (!res.ok) {
       const errText = await res.text();
-      throw new Error(`GitHub PUT failed (${res.status}): ${errText}`);
+      throw new Error(`GitHub PUT failed (${res.status}). Check token permissions and repository path.`);
     }
     return res.json();
   }

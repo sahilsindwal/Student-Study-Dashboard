@@ -1847,6 +1847,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    initReminderBellUI();
     const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
     applyTheme(savedTheme);
 
@@ -3038,6 +3039,100 @@
     } catch {}
   }
 
+
+  const REMINDER_HISTORY_KEY = 'sahil_study_reminder_history_v1';
+
+  function loadReminderHistory() {
+    try {
+      const list = JSON.parse(localStorage.getItem(REMINDER_HISTORY_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveReminderHistory(list) {
+    try {
+      localStorage.setItem(REMINDER_HISTORY_KEY, JSON.stringify(list.slice(0, 50)));
+    } catch {}
+  }
+
+  function recordReminderHistory(title, body, isTest = false) {
+    const list = loadReminderHistory();
+    list.unshift({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      title: String(title || 'Reminder'),
+      body: String(body || ''),
+      isTest: !!isTest,
+      at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+    saveReminderHistory(list);
+    renderReminderHistoryUI();
+  }
+
+  function renderReminderHistoryUI() {
+    const list = loadReminderHistory();
+    const badge = document.getElementById('reminderBellBadge');
+    const meta = document.getElementById('reminderHistoryMeta');
+    const container = document.getElementById('reminderHistoryList');
+
+    if (badge) {
+      if (list.length > 0) {
+        badge.textContent = list.length > 99 ? '99+' : String(list.length);
+        badge.classList.remove('hidden');
+      } else {
+        badge.textContent = '0';
+        badge.classList.add('hidden');
+      }
+    }
+    if (meta) {
+      meta.textContent = `${list.length} reminder${list.length === 1 ? '' : 's'}`;
+    }
+    if (container) {
+      if (!list.length) {
+        container.innerHTML = '<p class="p-4 text-xs text-slate-400 text-center">No reminders yet.</p>';
+        return;
+      }
+      container.innerHTML = list.map(item => `
+        <div class="px-4 py-2.5 flex items-start justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.title)}</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 break-words">${escapeHtml(item.body)}</p>
+          </div>
+          <span class="text-[10px] text-slate-400 shrink-0 mt-0.5">${escapeHtml(item.at)}</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  function initReminderBellUI() {
+    const btn = document.getElementById('reminderBellBtn');
+    const pop = document.getElementById('reminderHistoryPopover');
+    const clearBtn = document.getElementById('clearReminderHistoryBtn');
+    const wrap = document.getElementById('reminderBellWrap');
+
+    if (btn && pop) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pop.classList.toggle('hidden');
+        renderReminderHistoryUI();
+      });
+    }
+    if (clearBtn) {
+      clearBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        saveReminderHistory([]);
+        renderReminderHistoryUI();
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (pop && wrap && !wrap.contains(e.target)) {
+        pop.classList.add('hidden');
+      }
+    });
+    renderReminderHistoryUI();
+  }
+
   async function triggerTaskReminder(task, isTest = false) {
     const prefs = loadReminderPrefs();
     if (!isTest && !prefs.enabled) return;
@@ -3048,6 +3143,7 @@
     const body = `Scheduled at ${task.startTime || 'soon'} (${task.date || getLocalDateKey()})`;
 
     playReminderChime();
+    recordReminderHistory(title, body, isTest);
     showInAppReminderBanner(title, body);
 
     try {
@@ -3149,8 +3245,10 @@
           <div class="font-bold text-sm leading-snug">${escapeHtml(title)}</div>
           <div class="text-xs text-slate-200 mt-1 leading-relaxed">${escapeHtml(msg)}</div>
         </div>
-        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5">✕</button>
+        <button type="button" data-dismiss-toast class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5">✕</button>
       `;
+      const dismissBtn = toast.querySelector('[data-dismiss-toast]');
+      if (dismissBtn) dismissBtn.addEventListener('click', () => toast.remove(), { once: true });
       clearTimeout(toast._t);
       toast._t = setTimeout(() => {
         if (toast && toast.parentElement) toast.remove();
