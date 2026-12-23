@@ -1883,19 +1883,34 @@
         return;
       }
 
-      let movedCount = 0;
-      (state.tasks || []).forEach(task => {
-        const taskDate = task.date || getLocalDateKey();
-        if (taskDate === fromDate) {
-          task.date = targetDate;
-          movedCount += 1;
-        }
-      });
-
-      if (movedCount === 0) {
+      const sourceTasks = (state.tasks || []).filter(task => (task.date || getLocalDateKey()) === fromDate);
+      if (!sourceTasks.length) {
         if (status) status.textContent = 'No tasks found on this date.';
         return;
       }
+
+      const clonedTasks = sourceTasks.map((task, idx) => {
+        const clonedChapters = (task.chapters || []).map((ch, cIdx) => ({
+          ...ch,
+          id: `ch_${Date.now()}_${idx}_${cIdx}`,
+          done: false
+        }));
+        const cloned = {
+          ...task,
+          id: `t_${Date.now()}_${idx}`,
+          date: targetDate,
+          chapters: clonedChapters,
+          elapsedSeconds: 0,
+          wastedSeconds: 0,
+          completed: false,
+          _completionToastShown: false
+        };
+        cloned.remainingSeconds = getTaskDurationSeconds(cloned);
+        return cloned;
+      });
+
+      state.tasks.push(...clonedTasks);
+      const movedCount = clonedTasks.length;
 
       selectedDate = targetDate;
       document.querySelectorAll('.dateInput').forEach(el => { el.value = selectedDate; });
@@ -1903,11 +1918,58 @@
       renderAll();
 
       if (status) {
-        status.textContent = `Moved ${movedCount} task${movedCount === 1 ? '' : 's'} to ${targetDate}!`;
+        status.textContent = `Repeated ${movedCount} fresh task${movedCount === 1 ? '' : 's'} on ${targetDate} (${fromDate} kept)!`;
         clearTimeout(status._t);
         status._t = setTimeout(() => { status.textContent = ''; }, 4500);
       }
     });
+
+    const delBtn = document.getElementById('deleteDayTasksBtn');
+    if (delBtn) {
+      let pendingConfirm = false;
+      let confirmTimer = null;
+
+      const resetConfirm = () => {
+        pendingConfirm = false;
+        delBtn.textContent = 'Delete Day Tasks';
+        if (confirmTimer) { clearTimeout(confirmTimer); confirmTimer = null; }
+      };
+
+      delBtn.addEventListener('click', () => {
+        const dayKey = selectedDate || getLocalDateKey();
+        const dayTasks = (state.tasks || []).filter(t => (t.date || getLocalDateKey()) === dayKey);
+        if (!dayTasks.length) {
+          if (status) status.textContent = `No tasks to delete on ${dayKey}.`;
+          return;
+        }
+
+        if (!pendingConfirm) {
+          pendingConfirm = true;
+          delBtn.textContent = `Confirm Delete (${dayTasks.length})`;
+          if (status) status.textContent = `Click again to delete all ${dayTasks.length} task(s) on ${dayKey}.`;
+          confirmTimer = setTimeout(resetConfirm, 4500);
+          return;
+        }
+
+        const removedIds = new Set(dayTasks.map(t => t.id));
+        if (activeTaskId && removedIds.has(activeTaskId)) {
+          killStopwatch();
+        }
+        if (editingTaskId && removedIds.has(editingTaskId)) {
+          editingTaskId = null;
+        }
+        state.tasks = (state.tasks || []).filter(t => !removedIds.has(t.id));
+        resetConfirm();
+        saveState();
+        renderAll();
+
+        if (status) {
+          status.textContent = `Deleted ${removedIds.size} task${removedIds.size === 1 ? '' : 's'} on ${dayKey}.`;
+          clearTimeout(status._t);
+          status._t = setTimeout(() => { status.textContent = ''; }, 4500);
+        }
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
