@@ -2780,6 +2780,7 @@
       const status = document.getElementById('ghStatusMsg');
       try {
         const remote = await GitHubDB.pullLatestData(cfg, 'data/study-data.json');
+        ['ghSaveToken', 'ghLoadToken', 'ghToken'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         if (!remote || typeof remote !== 'object') return;
         const localSaved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         const remoteUpdated = Date.parse(remote.history?.[getLocalDateKey()]?.updatedAt || 0) || 0;
