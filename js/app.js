@@ -207,12 +207,11 @@
     const todayEl = document.getElementById('rightTodayStudyTime');
     const sbHoursEl = document.getElementById('sidebarStudyHours');
     const daySec = getStudySecondsForDate(selectedDate);
-    const totalSec = getTotalStudySeconds();
     const isToday = selectedDate === getLocalDateKey();
     if (totalEl) totalEl.textContent = formatHMS(daySec);
     if (todayEl) {
       todayEl.textContent = isToday
-        ? `Today: ${(daySec / 3600).toFixed(1)} hrs · All-time: ${(totalSec / 3600).toFixed(1)}h`
+        ? `Today (${selectedDate}): ${(daySec / 3600).toFixed(1)} hrs`
         : `${selectedDate}: ${(daySec / 3600).toFixed(1)} hrs`;
     }
     if (sbHoursEl) {
@@ -2937,8 +2936,16 @@
 
 
   if ('serviceWorker' in navigator) {
+    let swRefreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swRefreshing) return;
+      swRefreshing = true;
+      window.location.reload();
+    });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .then(reg => { if (reg && reg.update) reg.update(); })
+        .catch(() => {});
     });
   }
 

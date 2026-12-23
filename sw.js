@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahil-study-room-v30';
+const CACHE_NAME = 'sahil-study-room-v32';
 const ASSETS = [
   './',
   './index.html',
@@ -33,10 +33,16 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  const isHtmlOrJs = event.request.mode === 'navigate' || url.pathname.endsWith('.js') || url.pathname.endsWith('.html');
-  if (isHtmlOrJs) {
+  const isDynamic =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.json');
+
+  if (isDynamic) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-store' })
         .then(res => {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(c => c.put(event.request, copy)).catch(() => {});
