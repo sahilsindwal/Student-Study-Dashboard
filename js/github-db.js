@@ -105,10 +105,17 @@ const GitHubDB = (() => {
   }
 
   async function pullLatestData(cfg, filePath = 'data/study-data.json') {
+    const rawOwner = (cfg.owner || '').trim();
+    const rawRepo = (cfg.repo || '').trim();
+    if (!/^[A-Za-z0-9_.-]+$/.test(rawOwner) || !/^[A-Za-z0-9_.-]+$/.test(rawRepo)) {
+      throw new Error('Invalid GitHub owner or repository name.');
+    }
+    const owner = encodeURIComponent(rawOwner);
+    const repo = encodeURIComponent(rawRepo);
     const cleanPath = (filePath || 'data/study-data.json').replace(/^\/+/, '');
     const branch = (cfg.branch || 'main').trim();
     const encBranch = encodeURIComponent(branch);
-    const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cleanPath}?ref=${encBranch}&_t=${Date.now()}`;
+    const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${cleanPath}?ref=${encBranch}&_t=${Date.now()}`;
     const headers = { Accept: 'application/vnd.github+json' };
     if (cfg.token) headers.Authorization = `Bearer ${cfg.token}`;
 
@@ -126,17 +133,17 @@ const GitHubDB = (() => {
         }
       }
       if (res.status === 404) {
-        throw new Error(`File ${cleanPath} not found in ${cfg.owner}/${cfg.repo} (${branch})`);
+        throw new Error(`File ${cleanPath} not found in ${owner}/${repo} (${branch})`);
       }
       if (!cfg.token) {
-        const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${encBranch}/${cleanPath}?_t=${Date.now()}`;
+        const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${encBranch}/${cleanPath}?_t=${Date.now()}`;
         const rawRes = await fetch(rawUrl, { cache: 'no-store' });
         if (rawRes.ok) return await rawRes.json();
       }
       throw new Error(`Could not load ${cleanPath} (${res.status})`);
     } catch (err) {
       if (!cfg.token && err && err.name === 'TypeError') {
-        const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${encBranch}/${cleanPath}?_t=${Date.now()}`;
+        const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${encBranch}/${cleanPath}?_t=${Date.now()}`;
         const rawRes = await fetch(rawUrl, { cache: 'no-store' });
         if (rawRes.ok) return await rawRes.json();
       }
