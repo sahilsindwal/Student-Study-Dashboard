@@ -2266,10 +2266,19 @@
 
       const progAfter = taskProgress(task);
       if (progAfter.completed) {
+        let finalRem = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : 0;
         if (activeTaskId === task.id) {
           task.remainingSeconds = remainingSeconds;
+          finalRem = remainingSeconds;
           killStopwatch();
         }
+        const isOvertimeDone = finalRem < 0;
+        if (!task._completionToastShown) {
+          task._completionToastShown = true;
+          showTaskCompletionFeedback(task, isOvertimeDone);
+        }
+      } else {
+        task._completionToastShown = false;
       }
       saveState();
       renderAll();
@@ -3087,6 +3096,66 @@
         triggerTaskReminder(task, false);
       }
     });
+  }
+
+
+  // Random Task Completion Feedback (On-Time vs. Overtime)
+  const ON_TIME_MESSAGES = [
+    "Shabaash! Time se pehle finish kar diya — solid focus!",
+    "Boom! Target time ke andar task complete. Aise hi consistency rakho!",
+    "Kamaal kar diya! Speed aur accuracy dono top-notch thi.",
+    "Awesome work! Time bacha liya — chhota sa break banta hai.",
+    "Champion energy! Schedule se aage chal rahe ho.",
+    "Clean finish! Aaj ka discipline next level hai.",
+    "Superb! Time se pehle kaam khatam — keep the streak going!",
+    "Mast kaam! Focus mode ka asli power dikha diya."
+  ];
+
+  const OVERTIME_MESSAGES = [
+    "Time thoda zyada laga, par give up nahi kiya — yahi asli jeet hai!",
+    "Koi baat nahi agar late hua, important yeh hai ki task complete kar diya.",
+    "Progress > perfection. Aaj finish kiya, kal aur tez kar loge!",
+    "Overtime sahi, par mehnat poori thi. Ab deep breath lo aur next task pe badho.",
+    "Har mushkil task time leta hai — tumne chhoda nahi, yeh bahut badi baat hai!",
+    "Slow finish bhi zero se hazaar guna better hai. Well done for pushing through!",
+    "Thoda extra time laga, lekin finish line cross kar li. Keep going!",
+    "Aaj ka lesson mil gaya, kal planning aur sharp hogi. Proud of your effort!"
+  ];
+
+  function showTaskCompletionFeedback(task, isOvertime) {
+    const pool = isOvertime ? OVERTIME_MESSAGES : ON_TIME_MESSAGES;
+    const msg = pool[Math.floor(Math.random() * pool.length)];
+    const subject = task && task.subject ? task.subject : 'Task';
+    const title = isOvertime
+      ? `Task Completed (Overtime) — ${subject}`
+      : `Task Completed On Time! — ${subject}`;
+    const accentClasses = isOvertime
+      ? 'border-amber-400/50 bg-slate-900/95 text-white'
+      : 'border-emerald-400/50 bg-slate-900/95 text-white';
+    const iconBg = isOvertime ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300';
+    const iconEmoji = isOvertime ? '💪' : '🎉';
+
+    try {
+      let toast = document.getElementById('taskCompletionToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'taskCompletionToast';
+        document.body.appendChild(toast);
+      }
+      toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[140] w-[92%] max-w-md rounded-2xl border ${accentClasses} shadow-2xl p-4 flex items-start gap-3 backdrop-blur-xl transition-all duration-300`;
+      toast.innerHTML = `
+        <div class="w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0 text-xl">${iconEmoji}</div>
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-sm leading-snug">${escapeHtml(title)}</div>
+          <div class="text-xs text-slate-200 mt-1 leading-relaxed">${escapeHtml(msg)}</div>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5">✕</button>
+      `;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => {
+        if (toast && toast.parentElement) toast.remove();
+      }, 6500);
+    } catch {}
   }
 
   function initReminderSettingsUI() {
