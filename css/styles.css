@@ -281,3 +281,42 @@
 .settings-pulse {
   animation: settingsGentlePulse 2.4s ease-in-out infinite;
 }
+
+
+/* Glassmorphic Responsive Reminder Popover */
+.reminder-glass-popover {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.dark .reminder-glass-popover {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 24px 55px -12px rgba(2, 6, 23, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Global Small/Large Screen Overflow Safety */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+#workspaceViews,
+#workspaceViews main,
+#workspaceViews section,
+#workspaceViews .bg-white,
+#workspaceViews .dark\:bg-slate-900 {
+  max-width: 100%;
+}
+table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 639px) {
+  #reminderHistoryList {
+    max-height: min(55dvh, 320px);
+  }
+}

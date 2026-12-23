@@ -26,7 +26,7 @@
     };
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="css/styles.css?v=48" />
+  <link rel="stylesheet" href="css/styles.css?v=49" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
@@ -150,10 +150,10 @@
     </aside></aside>
 
     <!-- Main Content Wrapper -->
-    <div class="flex-1 lg:ml-64 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden">
+    <div class="flex-1 lg:ml-64 flex flex-col min-w-0 min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden overflow-x-clip">
       <!-- Top Header -->
-      <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3 flex-1 min-w-[220px]">
+      <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 sm:min-w-[220px]">
           <button id="openSidebarBtn" class="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-700" aria-label="Open menu">
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
@@ -172,7 +172,7 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="flex items-center gap-1.5 sm:gap-3 flex-wrap max-w-full">
           <span id="syncBadge" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
             <span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Only
           </span>
@@ -192,7 +192,7 @@
               <i data-lucide="bell" class="w-4 h-4"></i>
               <span id="reminderBellBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center leading-none">0</span>
             </button>
-            <div id="reminderHistoryPopover" class="hidden absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl z-50 overflow-hidden">
+            <div id="reminderHistoryPopover" class="reminder-glass-popover hidden fixed inset-x-3 top-[4.25rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-2xl shadow-2xl z-50 overflow-hidden">
               <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                 <div>
                   <p class="text-xs font-bold text-slate-900 dark:text-white">Reminder History</p>
@@ -872,8 +872,8 @@
     </div>
   </div>
 
-  <script src="js/github-db.js?v=48"></script>
-  <script src="js/app.js?v=48"></script>
+  <script src="js/github-db.js?v=49"></script>
+  <script src="js/app.js?v=49"></script>
 
   <!-- Transparent Animated GitHub Upload / Download Overlay -->
   <div id="ghSyncOverlay" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950/35 backdrop-blur-md transition-opacity duration-300 opacity-0">
