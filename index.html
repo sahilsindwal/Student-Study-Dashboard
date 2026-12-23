@@ -23,7 +23,7 @@
     };
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="css/styles.css?v=32" />
+  <link rel="stylesheet" href="css/styles.css?v=37" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
@@ -95,6 +95,9 @@
           </button>
           <button data-view="github-sync" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
             <i data-lucide="github" class="w-4 h-4"></i> GitHub DB Sync
+          </button>
+          <button data-view="settings" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="settings" class="w-4 h-4"></i> Settings
           </button>
         </nav>
 
@@ -189,7 +192,8 @@
       </header>
 
       <!-- Workspace -->
-      <main class="flex-1 min-h-0 p-4 sm:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start xl:items-stretch xl:overflow-hidden">
+      <div id="workspaceViews" class="flex-1 min-h-0 flex flex-col">
+        <main class="flex-1 min-h-0 p-4 sm:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start xl:items-stretch xl:overflow-hidden">
         <!-- Center Column (Independent Scroll) -->
         <section class="xl:col-span-8 space-y-6 xl:h-full xl:overflow-y-auto xl:pr-2 custom-scroll">
           <!-- Full-Width Welcome Back Animated Progress Banner -->
@@ -765,12 +769,92 @@
             </div>
           </div>
         </aside>
+      
+        <!-- Reminder Settings View -->
+        
+
       </main>
+        <section id="view-settings" class="view-section hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-4 sm:p-6 lg:p-8 settings-enter">
+          <div class="relative overflow-hidden rounded-3xl border border-white/25 dark:border-slate-700/60 bg-white/65 dark:bg-slate-900/55 backdrop-blur-xl shadow-xl p-6 md:p-8 space-y-6">
+            <div class="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-indigo-500/15 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-cyan-400/15 blur-3xl"></div>
+
+            <div class="relative flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/70 dark:border-slate-700/60 pb-5">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-600 dark:text-indigo-300 settings-pulse">
+                  <i data-lucide="sliders-horizontal" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Settings</h2>
+                  <p class="text-sm text-slate-600 dark:text-slate-300">2-minute task reminders, chime controls, and notification permissions.</p>
+                </div>
+              </div>
+              <span id="reminderPermBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/70 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 backdrop-blur-md">
+                Checking permission...
+              </span>
+            </div>
+
+            <div class="relative grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label class="group flex items-center justify-between gap-4 p-5 rounded-2xl border border-white/40 dark:border-slate-700/60 bg-white/55 dark:bg-slate-900/45 hover:bg-white/80 dark:hover:bg-slate-800/65 backdrop-blur-md transition-all duration-300 cursor-pointer shadow-sm">
+                <div class="min-w-0">
+                  <div class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="bell-ring" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+                    <span>2-Minute Pre-Task Reminder</span>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Alert before each scheduled task starts.</p>
+                </div>
+                <span class="relative inline-flex items-center shrink-0">
+                  <input id="reminderEnabledToggle" type="checkbox" class="sr-only peer" />
+                  <span class="w-12 h-7 rounded-full bg-slate-300/80 dark:bg-slate-700 peer-checked:bg-indigo-600 transition-colors duration-300"></span>
+                  <span class="absolute left-1 top-1 w-5 h-5 rounded-full bg-white shadow transition-transform duration-300 peer-checked:translate-x-5"></span>
+                </span>
+              </label>
+
+              <label class="group flex items-center justify-between gap-4 p-5 rounded-2xl border border-white/40 dark:border-slate-700/60 bg-white/55 dark:bg-slate-900/45 hover:bg-white/80 dark:hover:bg-slate-800/65 backdrop-blur-md transition-all duration-300 cursor-pointer shadow-sm">
+                <div class="min-w-0">
+                  <div class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="volume-2" class="w-4 h-4 text-cyan-500 shrink-0"></i>
+                    <span>Alert Sound</span>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Play gentle chime when reminder triggers.</p>
+                </div>
+                <span class="relative inline-flex items-center shrink-0">
+                  <input id="reminderSoundToggle" type="checkbox" class="sr-only peer" />
+                  <span class="w-12 h-7 rounded-full bg-slate-300/80 dark:bg-slate-700 peer-checked:bg-emerald-500 transition-colors duration-300"></span>
+                  <span class="absolute left-1 top-1 w-5 h-5 rounded-full bg-white shadow transition-transform duration-300 peer-checked:translate-x-5"></span>
+                </span>
+              </label>
+            </div>
+
+            <div class="relative flex flex-wrap items-center gap-3 pt-1">
+              <button id="enableReminderPermBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-indigo-600/90 hover:bg-indigo-600 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition-all duration-200 active:scale-[0.98]">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                Enable Notifications
+              </button>
+              <button id="testReminderBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl border border-slate-300/70 dark:border-slate-600/70 bg-white/60 dark:bg-slate-800/60 hover:bg-white/90 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-sm font-semibold backdrop-blur-md transition-all duration-200 active:scale-[0.98]">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                Test Reminder &amp; Sound
+              </button>
+              <span id="reminderStatusMsg" class="text-xs font-medium text-slate-600 dark:text-slate-300"></span>
+            </div>
+
+            <div class="relative rounded-2xl border border-amber-300/50 dark:border-amber-700/50 bg-amber-500/10 backdrop-blur-md p-4 text-xs text-amber-950 dark:text-amber-200 space-y-1">
+              <div class="font-bold flex items-center gap-1.5">
+                <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+                Background / Closed-App Note
+              </div>
+              <p class="leading-relaxed">
+                Notifications work while the app/browser is open or recently backgrounded. Completely closed-app alerts on mobile require a Web Push (VAPID) server or native OS alarm.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 
-  <script src="js/github-db.js?v=32"></script>
-  <script src="js/app.js?v=32"></script>
+  <script src="js/github-db.js?v=37"></script>
+  <script src="js/app.js?v=37"></script>
 
   <!-- Transparent Animated GitHub Upload / Download Overlay -->
   <div id="ghSyncOverlay" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950/35 backdrop-blur-md transition-opacity duration-300 opacity-0">

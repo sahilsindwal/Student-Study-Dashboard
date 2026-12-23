@@ -2935,6 +2935,212 @@
   }, true);
 
 
+
+  // Reminder Alerts (2 minutes before scheduled task start)
+  const REMINDER_PREFS_KEY = 'sahil_study_reminder_prefs_v1';
+  const REMINDER_FIRED_KEY = 'sahil_study_reminder_fired_v1';
+
+  function loadReminderPrefs() {
+    try {
+      const p = JSON.parse(localStorage.getItem(REMINDER_PREFS_KEY) || '{}');
+      return {
+        enabled: p.enabled !== false,
+        sound: p.sound !== false
+      };
+    } catch {
+      return { enabled: true, sound: true };
+    }
+  }
+
+  function saveReminderPrefs(prefs) {
+    localStorage.setItem(REMINDER_PREFS_KEY, JSON.stringify(prefs));
+  }
+
+  function playReminderChime() {
+    const prefs = loadReminderPrefs();
+    if (!prefs.sound) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const notes = [587.33, 783.99, 987.77];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + i * 0.14;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.48);
+      });
+    } catch {}
+  }
+
+  function updateReminderPermissionUI() {
+    const badge = document.getElementById('reminderPermBadge');
+    const enabledToggle = document.getElementById('reminderEnabledToggle');
+    const soundToggle = document.getElementById('reminderSoundToggle');
+    const prefs = loadReminderPrefs();
+    if (enabledToggle) enabledToggle.checked = !!prefs.enabled;
+    if (soundToggle) soundToggle.checked = !!prefs.sound;
+
+    if (!badge) return;
+    if (!('Notification' in window)) {
+      badge.textContent = 'Notifications Unsupported';
+      badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
+      return;
+    }
+    if (Notification.permission === 'granted') {
+      badge.textContent = 'Notifications Enabled';
+      badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+    } else if (Notification.permission === 'denied') {
+      badge.textContent = 'Blocked in Browser Settings';
+      badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300';
+    } else {
+      badge.textContent = 'Permission Needed';
+      badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+    }
+  }
+
+  function showInAppReminderBanner(title, body) {
+    try {
+      let banner = document.getElementById('reminderToastBanner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'reminderToastBanner';
+        banner.className = 'fixed bottom-5 right-5 z-[130] max-w-sm rounded-2xl border border-indigo-400/40 bg-slate-900/95 text-white shadow-2xl p-4 flex items-start gap-3 backdrop-blur-md';
+        document.body.appendChild(banner);
+      }
+      banner.innerHTML = `
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0 text-base">🔔</div>
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-sm leading-snug">${title}</div>
+          <div class="text-xs text-slate-300 mt-0.5">${body}</div>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white text-xs font-bold px-1">✕</button>
+      `;
+      clearTimeout(banner._t);
+      banner._t = setTimeout(() => { if (banner && banner.parentElement) banner.remove(); }, 8000);
+    } catch {}
+  }
+
+  async function triggerTaskReminder(task, isTest = false) {
+    const prefs = loadReminderPrefs();
+    if (!isTest && !prefs.enabled) return;
+
+    const title = isTest
+      ? `Test Reminder: ${task.subject || 'Study Task'}`
+      : `Starting in 2 min: ${task.subject || 'Study Task'}`;
+    const body = `Scheduled at ${task.startTime || 'soon'} (${task.date || getLocalDateKey()})`;
+
+    playReminderChime();
+    showInAppReminderBanner(title, body);
+
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+          const reg = await navigator.serviceWorker.ready;
+          if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification(title, {
+              body,
+              icon: './assets/icon-192.png',
+              badge: './assets/icon-192.png',
+              tag: `task-reminder-${task.id || 'test'}`,
+              renotify: true,
+              vibrate: [200, 100, 200]
+            });
+            return;
+          }
+        }
+        new Notification(title, { body, icon: './assets/icon-192.png' });
+      }
+    } catch {}
+  }
+
+  function checkScheduledTaskReminders() {
+    const prefs = loadReminderPrefs();
+    if (!prefs.enabled) return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+    const now = new Date();
+    const todayKey = getLocalDateKey(now);
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+
+    let fired = {};
+    try { fired = JSON.parse(localStorage.getItem(REMINDER_FIRED_KEY) || '{}'); } catch {}
+
+    (state.tasks || []).forEach(task => {
+      if ((task.date || todayKey) !== todayKey) return;
+      if (!task.startTime || !/^\d{2}:\d{2}$/.test(task.startTime)) return;
+      const [hh, mm] = task.startTime.split(':').map(Number);
+      const startMin = hh * 60 + mm;
+      const diff = startMin - nowMin;
+      const fireKey = `${todayKey}_${task.id}_${task.startTime}`;
+      if (diff === 2 && !fired[fireKey]) {
+        fired[fireKey] = true;
+        localStorage.setItem(REMINDER_FIRED_KEY, JSON.stringify(fired));
+        triggerTaskReminder(task, false);
+      }
+    });
+  }
+
+  function initReminderSettingsUI() {
+    updateReminderPermissionUI();
+    document.getElementById('reminderEnabledToggle')?.addEventListener('change', e => {
+      const prefs = loadReminderPrefs();
+      prefs.enabled = !!e.target.checked;
+      saveReminderPrefs(prefs);
+      const msg = document.getElementById('reminderStatusMsg');
+      if (msg) msg.textContent = prefs.enabled ? '2-minute reminder enabled.' : '2-minute reminder disabled.';
+    });
+    document.getElementById('reminderSoundToggle')?.addEventListener('change', e => {
+      const prefs = loadReminderPrefs();
+      prefs.sound = !!e.target.checked;
+      saveReminderPrefs(prefs);
+      const msg = document.getElementById('reminderStatusMsg');
+      if (msg) msg.textContent = prefs.sound ? 'Reminder sound enabled.' : 'Reminder sound muted.';
+    });
+    document.getElementById('enableReminderPermBtn')?.addEventListener('click', async () => {
+      const msg = document.getElementById('reminderStatusMsg');
+      if (!('Notification' in window)) {
+        if (msg) msg.textContent = 'Notifications are not supported in this browser.';
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      updateReminderPermissionUI();
+      if (msg) msg.textContent = perm === 'granted' ? 'Notifications enabled!' : 'Permission was not granted.';
+    });
+    document.getElementById('testReminderBtn')?.addEventListener('click', () => {
+      const firstTask = (state.tasks && state.tasks[0]) || { id: 'test', subject: 'Advanced Math', startTime: '09:00', date: getLocalDateKey() };
+      triggerTaskReminder(firstTask, true);
+      const msg = document.getElementById('reminderStatusMsg');
+      if (msg) msg.textContent = 'Test reminder triggered.';
+    });
+    // Prompt for notification permission once on first user interaction if still 'default'
+    const askOnceOnInteraction = async () => {
+      try {
+        if ('Notification' in window && Notification.permission === 'default') {
+          const prefs = loadReminderPrefs();
+          if (prefs.enabled) {
+            await Notification.requestPermission();
+            updateReminderPermissionUI();
+          }
+        }
+      } catch {}
+    };
+    document.addEventListener('click', askOnceOnInteraction, { once: true });
+
+    checkScheduledTaskReminders();
+    setInterval(checkScheduledTaskReminders, 15000);
+  }
+
+  initReminderSettingsUI();
+
   if ('serviceWorker' in navigator) {
     let swRefreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -2948,5 +3154,27 @@
         .catch(() => {});
     });
   }
+
+
+  // Guaranteed Settings / Workspace view switcher (v39)
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.nav-link[data-view]');
+    if (!btn) return;
+    const view = btn.dataset.view;
+    const mainEl = document.querySelector('#workspaceViews > main');
+    const settingsEl = document.getElementById('view-settings');
+    document.querySelectorAll('.nav-link').forEach(b => b.classList.toggle('active', b === btn));
+    if (view === 'settings') {
+      if (mainEl) mainEl.classList.add('hidden');
+      if (settingsEl) settingsEl.classList.remove('hidden');
+    } else {
+      if (settingsEl) settingsEl.classList.add('hidden');
+      if (mainEl) mainEl.classList.remove('hidden');
+    }
+    if (typeof updateReminderPermissionUI === 'function') updateReminderPermissionUI();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }, true);
 
 })();

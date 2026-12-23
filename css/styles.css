@@ -265,3 +265,19 @@
 .gh-sync-float { animation: ghFloat 1.2s ease-in-out infinite; }
 .gh-sync-bar { animation: ghBarMove 1.25s ease-in-out infinite; }
 .gh-sync-pop { animation: ghPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+/* Modern Glassmorphic Settings Animations */
+@keyframes settingsFadeSlide {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes settingsGentlePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.25); }
+  50% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+}
+.settings-enter:not(.hidden) {
+  animation: settingsFadeSlide 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.settings-pulse {
+  animation: settingsGentlePulse 2.4s ease-in-out infinite;
+}
