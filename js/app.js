@@ -3138,9 +3138,12 @@
     const prefs = loadReminderPrefs();
     if (!isTest && !prefs.enabled) return;
 
+    const minsLeft = Number.isFinite(Number(task._minsLeft)) ? Math.max(0, Math.round(Number(task._minsLeft))) : 5;
     const title = isTest
       ? `Test Reminder: ${task.subject || 'Study Task'}`
-      : `Starting in 2 min: ${task.subject || 'Study Task'}`;
+      : (minsLeft === 0
+          ? `Starting now: ${task.subject || 'Study Task'}`
+          : `Starting in ${minsLeft} min: ${task.subject || 'Study Task'}`);
     const body = `Scheduled at ${task.startTime || 'soon'} (${task.date || getLocalDateKey()})`;
 
     playReminderChime();
@@ -3171,7 +3174,6 @@
   function checkScheduledTaskReminders() {
     const prefs = loadReminderPrefs();
     if (!prefs.enabled) return;
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
 
     const now = new Date();
     const todayKey = getLocalDateKey(now);
@@ -3180,19 +3182,28 @@
     let fired = {};
     try { fired = JSON.parse(localStorage.getItem(REMINDER_FIRED_KEY) || '{}'); } catch {}
 
+    let changed = false;
     (state.tasks || []).forEach(task => {
       if ((task.date || todayKey) !== todayKey) return;
+      if (typeof taskProgress === 'function' && taskProgress(task)?.completed) return;
       if (!task.startTime || !/^\d{2}:\d{2}$/.test(task.startTime)) return;
+
       const [hh, mm] = task.startTime.split(':').map(Number);
       const startMin = hh * 60 + mm;
       const diff = startMin - nowMin;
       const fireKey = `${todayKey}_${task.id}_${task.startTime}`;
-      if (diff === 2 && !fired[fireKey]) {
+
+      // Trigger 5 minutes before task start (and catch up if inside the 0..5 min window once)
+      if (diff >= 0 && diff <= 5 && !fired[fireKey]) {
         fired[fireKey] = true;
-        localStorage.setItem(REMINDER_FIRED_KEY, JSON.stringify(fired));
-        triggerTaskReminder(task, false);
+        changed = true;
+        triggerTaskReminder({ ...task, _minsLeft: diff }, false);
       }
     });
+
+    if (changed) {
+      try { localStorage.setItem(REMINDER_FIRED_KEY, JSON.stringify(fired)); } catch {}
+    }
   }
 
 
