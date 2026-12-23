@@ -1846,8 +1846,66 @@
     renderAll();
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  document.
+  function initBulkTransferTasksUI() {
+    const dateInput = document.getElementById('transferTargetDate');
+    const btn = document.getElementById('transferDayTasksBtn');
+    const status = document.getElementById('transferTasksStatus');
+    if (!btn || !dateInput) return;
+
+    // Default target date to tomorrow
+    const setDefaultTomorrow = () => {
+      const base = new Date(`${selectedDate}T00:00:00`);
+      if (!Number.isNaN(base.getTime())) {
+        base.setDate(base.getDate() + 1);
+        dateInput.value = getLocalDateKey(base);
+      }
+    };
+    setDefaultTomorrow();
+
+    btn.addEventListener('click', () => {
+      const targetDate = (dateInput.value || '').trim();
+      const fromDate = selectedDate || getLocalDateKey();
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+        if (status) status.textContent = 'Select a valid target date first.';
+        return;
+      }
+      if (targetDate === fromDate) {
+        if (status) status.textContent = 'Pick a different date to transfer tasks.';
+        return;
+      }
+
+      let movedCount = 0;
+      (state.tasks || []).forEach(task => {
+        const taskDate = task.date || getLocalDateKey();
+        if (taskDate === fromDate) {
+          task.date = targetDate;
+          movedCount += 1;
+        }
+      });
+
+      if (movedCount === 0) {
+        if (status) status.textContent = 'No tasks found on this date.';
+        return;
+      }
+
+      selectedDate = targetDate;
+      document.querySelectorAll('.dateInput').forEach(el => { el.value = selectedDate; });
+      saveState();
+      renderAll();
+
+      if (status) {
+        status.textContent = `Moved ${movedCount} task${movedCount === 1 ? '' : 's'} to ${targetDate}!`;
+        clearTimeout(status._t);
+        status._t = setTimeout(() => { status.textContent = ''; }, 4500);
+      }
+    });
+  }
+
+  addEventListener('DOMContentLoaded', () => {
     initReminderBellUI();
+    initBulkTransferTasksUI();
     const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
     applyTheme(savedTheme);
 
@@ -3024,17 +3082,19 @@
       if (!banner) {
         banner = document.createElement('div');
         banner.id = 'reminderToastBanner';
-        banner.className = 'fixed bottom-5 right-5 z-[130] max-w-sm rounded-2xl border border-indigo-400/40 bg-slate-900/95 text-white shadow-2xl p-4 flex items-start gap-3 backdrop-blur-md';
+        banner.className = 'reminder-toast-surface fixed bottom-4 inset-x-3 sm:inset-x-auto sm:bottom-5 sm:right-5 z-[130] sm:max-w-sm rounded-2xl p-4 flex items-start gap-3 shadow-2xl';
         document.body.appendChild(banner);
       }
       banner.innerHTML = `
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0 text-base">🔔</div>
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 text-base shadow-sm">🔔</div>
         <div class="min-w-0 flex-1">
-          <div class="font-bold text-sm leading-snug">${title}</div>
-          <div class="text-xs text-slate-300 mt-0.5">${body}</div>
+          <div class="font-bold text-sm leading-snug text-slate-900 dark:text-white">${escapeHtml(title)}</div>
+          <div class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 break-words">${escapeHtml(body)}</div>
         </div>
-        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white text-xs font-bold px-1">✕</button>
+        <button type="button" data-dismiss-reminder class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white text-xs font-bold px-1.5 py-0.5 rounded-md hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition">✕</button>
       `;
+      const closeBtn = banner.querySelector('[data-dismiss-reminder]');
+      if (closeBtn) closeBtn.addEventListener('click', () => banner.remove(), { once: true });
       clearTimeout(banner._t);
       banner._t = setTimeout(() => { if (banner && banner.parentElement) banner.remove(); }, 8000);
     } catch {}
