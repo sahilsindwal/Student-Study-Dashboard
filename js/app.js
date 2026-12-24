@@ -3537,5 +3537,33 @@
     } else {
       bindAll();
     }
+if (typeof state !== 'undefined') {
+    window.__SSD_STATE__ = state;
+    window.__SSD_SUBMIT_TASK__ = function (payload) {
+      if (!payload || !payload.subject) return;
+      var startParts = (payload.startTime || '09:00').split(':');
+      var endParts = (payload.endTime || '10:00').split(':');
+      var sMin = (Number(startParts[0]) || 9) * 60 + (Number(startParts[1]) || 0);
+      var eMin = (Number(endParts[0]) || 10) * 60 + (Number(endParts[1]) || 0);
+      var durSec = Math.max(15, eMin - sMin) * 60;
+      var chList = (payload.chapters || []).map(function (title, i) {
+        return { id: 'ch_' + Date.now() + '_' + i, title: title, completed: false, subtopics: [] };
+      });
+      state.tasks = Array.isArray(state.tasks) ? state.tasks : [];
+      state.tasks.push({
+        id: 't_' + Date.now(),
+        subject: payload.subject,
+        date: payload.date,
+        startTime: payload.startTime || '09:00',
+        endTime: payload.endTime || '10:00',
+        chapters: chList,
+        completed: false,
+        elapsedSeconds: 0,
+        remainingSeconds: durSec
+      });
+      if (typeof saveState === 'function') saveState();
+      if (typeof renderAll === 'function') renderAll();
+    };
+  }
 
 })();
