@@ -3566,4 +3566,152 @@ if (typeof state !== 'undefined') {
     };
   }
 
+
+
+  (function initHeaderSearchAndGhPopup() {
+    var searchInput = document.getElementById('headerSearchInput');
+    var clearBtn = document.getElementById('clearHeaderSearchBtn');
+    var ghBtn = document.getElementById('ssdGithubSyncBtn');
+    var ghModal = document.getElementById('ghSyncPopupModal');
+    var closeGhBtn = document.getElementById('closeGhPopupModalBtn');
+    var pullBtn = document.getElementById('popupPullGhBtn');
+    var pushBtn = document.getElementById('popupPushGhBtn');
+    var openFullBtn = document.getElementById('openFullGhViewBtn');
+    var statusEl = document.getElementById('popupGhStatus');
+
+    function applyHeaderSearch(query) {
+      var q = (query || '').trim().toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+
+      var targets = document.querySelectorAll(
+        '#view-dashboard [data-search], #view-tasks [data-search], #view-syllabus [data-search], ' +
+        '#taskCardsContainer > *, #allTasksList > *, #syllabusManager > *, .task-card, .syllabus-item'
+      );
+      var matched = 0;
+      targets.forEach(function (el) {
+        if (!q) {
+          el.classList.remove('hidden');
+          return;
+        }
+        var txt = (el.textContent || '').toLowerCase();
+        var hit = txt.indexOf(q) !== -1;
+        el.classList.toggle('hidden', !hit);
+        if (hit) matched++;
+      });
+
+      // Also filter any visible table rows inside active view
+      var activeView = document.querySelector('[id^="view-"]:not(.hidden)');
+      if (activeView) {
+        activeView.querySelectorAll('tbody tr').forEach(function (tr) {
+          if (!q) {
+            tr.classList.remove('hidden');
+            return;
+          }
+          var hit = (tr.textContent || '').toLowerCase().indexOf(q) !== -1;
+          tr.classList.toggle('hidden', !hit);
+        });
+      }
+      return matched;
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', function () { applyHeaderSearch(searchInput.value); });
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          searchInput.value = '';
+          applyHeaderSearch('');
+        }
+      });
+    }
+    if (clearBtn && searchInput) {
+      clearBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        applyHeaderSearch('');
+        searchInput.focus();
+      });
+    }
+
+    function openGhPopup() {
+      if (!ghModal) return;
+      ghModal.classList.remove('hidden');
+      if (statusEl) {
+        var cfgMsg = document.getElementById('ghStatusMsg');
+        statusEl.textContent = (cfgMsg && cfgMsg.textContent) ? cfgMsg.textContent.trim() : 'GitHub DB ready';
+      }
+    }
+    function closeGhPopup() {
+      if (ghModal) ghModal.classList.add('hidden');
+    }
+
+    if (ghBtn) {
+      ghBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openGhPopup();
+      });
+    }
+    if (closeGhBtn) closeGhBtn.addEventListener('click', closeGhPopup);
+    if (ghModal) {
+      ghModal.addEventListener('click', function (e) {
+        if (e.target === ghModal) closeGhPopup();
+      });
+    }
+    if (pullBtn) {
+      pullBtn.addEventListener('click', function () {
+        var orig = document.getElementById('pullGhBtn');
+        if (orig) orig.click();
+        if (statusEl) statusEl.textContent = 'Pulling from GitHub...';
+      });
+    }
+    if (pushBtn) {
+      pushBtn.addEventListener('click', function () {
+        var orig = document.getElementById('pushGhBtn');
+        if (orig) orig.click();
+        if (statusEl) statusEl.textContent = 'Pushing to GitHub...';
+      });
+    }
+    if (openFullBtn) {
+      openFullBtn.addEventListener('click', function () {
+        closeGhPopup();
+        var nav = document.querySelector('[data-view="github-sync"]');
+        if (nav) nav.click();
+      });
+    }
+  })();
+
+
+
+
+
+
+
+  // Global direct handler: clicking status bar GitHub DB Sync opens the GitHub Sync tab
+  window.openGithubSyncTab = function (e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    var navBtn = document.querySelector('#navMenu [data-view="github-sync"], [data-view="github-sync"]');
+    if (navBtn) {
+      navBtn.click();
+    } else {
+      document.querySelectorAll('[id^="view-"]').forEach(function (v) { v.classList.add('hidden'); });
+      var target = document.getElementById('view-github-sync');
+      if (target) target.classList.remove('hidden');
+    }
+    var sidebar = document.getElementById('sidebar');
+    if (sidebar && window.innerWidth < 1024) {
+      sidebar.classList.add('-translate-x-full');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  (function bindStatusBarGithubTab() {
+    var ghBtn = document.getElementById('ssdGithubSyncBtn');
+    if (ghBtn && !ghBtn.dataset.v65TabBound) {
+      ghBtn.dataset.v65TabBound = '1';
+      ghBtn.addEventListener('click', window.openGithubSyncTab);
+    }
+  })();
+
 })();
