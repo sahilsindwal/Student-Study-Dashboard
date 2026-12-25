@@ -26,7 +26,7 @@
     };
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="css/styles.css?v=v65" />
+  <link rel="stylesheet" href="css/styles.css?v=v71" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
@@ -162,11 +162,12 @@
           </div>
 
           <div class="flex items-center gap-2.5 sm:gap-3 ml-auto min-w-0">
-            <div class="relative w-52 sm:w-72 md:w-80">
+            <div class="ssd-search-wrap relative">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
               <input id="headerSearchInput" type="search" placeholder="Search tasks, syllabus, notes..." autocomplete="off"
                 class="w-full pl-9 pr-7 py-1.5 rounded-xl text-xs bg-slate-100/90 dark:bg-[#11192c] border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/50" />
               <button id="clearHeaderSearchBtn" type="button" title="Clear search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs">✕</button>
+              <div id="headerSearchResults" class="hidden fixed sm:absolute right-3 sm:right-0 top-16 sm:top-full sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-h-80 overflow-y-auto custom-scroll rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl z-50 p-2 space-y-1"></div>
             </div>
 
             <div class="relative shrink-0" id="reminderBellWrap">
@@ -938,8 +939,8 @@
     </div>
   </div>
 
-  <script src="js/github-db.js?v=v65"></script>
-  <script src="js/app.js?v=v65"></script>
+  <script src="js/github-db.js?v=v71"></script>
+  <script src="js/app.js?v=v71"></script>
 
   <!-- Transparent Animated GitHub Upload / Download Overlay -->
   <div id="ghSyncOverlay" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950/35 backdrop-blur-md transition-opacity duration-300 opacity-0">
@@ -1044,31 +1045,5 @@
       });
     })();
   </script>
-</body>
-  <!-- GitHub DB Sync Quick Popup Modal -->
-  <div id="ghSyncPopupModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">GitHub DB Sync</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Pull, Push, ya full GitHub Sync view open karein</p>
-        </div>
-        <button id="closeGhPopupModalBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">✕</button>
-      </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button id="popupPullGhBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">⬇ Pull from GitHub</button>
-        <button id="popupPushGhBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">⬆ Push to GitHub</button>
-      </div>
-      <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
-        <span id="popupGhStatus" class="text-[11px] text-slate-500 dark:text-slate-400">Ready</span>
-        <button id="openFullGhViewBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Open Settings</button>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- GitHub DB Sync Modal -->
-  
-
-</body>
+</body></body>
 </html>

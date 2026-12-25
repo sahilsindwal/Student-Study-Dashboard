@@ -3568,149 +3568,406 @@ if (typeof state !== 'undefined') {
 
 
 
-  (function initHeaderSearchAndGhPopup() {
-    var searchInput = document.getElementById('headerSearchInput');
-    var clearBtn = document.getElementById('clearHeaderSearchBtn');
-    var ghBtn = document.getElementById('ssdGithubSyncBtn');
-    var ghModal = document.getElementById('ghSyncPopupModal');
-    var closeGhBtn = document.getElementById('closeGhPopupModalBtn');
-    var pullBtn = document.getElementById('popupPullGhBtn');
-    var pushBtn = document.getElementById('popupPushGhBtn');
-    var openFullBtn = document.getElementById('openFullGhViewBtn');
-    var statusEl = document.getElementById('popupGhStatus');
 
-    function applyHeaderSearch(query) {
-      var q = (query || '').trim().toLowerCase();
-      if (clearBtn) clearBtn.classList.toggle('hidden', !q);
 
-      var targets = document.querySelectorAll(
-        '#view-dashboard [data-search], #view-tasks [data-search], #view-syllabus [data-search], ' +
-        '#taskCardsContainer > *, #allTasksList > *, #syllabusManager > *, .task-card, .syllabus-item'
-      );
-      var matched = 0;
-      targets.forEach(function (el) {
-        if (!q) {
-          el.classList.remove('hidden');
-          return;
-        }
-        var txt = (el.textContent || '').toLowerCase();
-        var hit = txt.indexOf(q) !== -1;
-        el.classList.toggle('hidden', !hit);
-        if (hit) matched++;
+
+
+
+
+
+
+  // === v71 Pro Search: Exact Text Locator + Red Highlight + PC/Mobile Auto-Scroll ===
+  (function initV71ProSearch() {
+    var activeIdx = -1;
+    var currentItems = [];
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
       });
+    }
 
-      // Also filter any visible table rows inside active view
-      var activeView = document.querySelector('[id^="view-"]:not(.hidden)');
-      if (activeView) {
-        activeView.querySelectorAll('tbody tr').forEach(function (tr) {
-          if (!q) {
-            tr.classList.remove('hidden');
-            return;
+    function escapeRegExp(s) {
+      return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function highlightSnippet(text, query) {
+      var safe = esc(text);
+      if (!query) return safe;
+      try {
+        var re = new RegExp('(' + escapeRegExp(query) + ')', 'ig');
+        return safe.replace(re, '<mark class="ssd-red-hit">$1</mark>');
+      } catch (e) {
+        return safe;
+      }
+    }
+
+    function clearRedMarks() {
+      document.querySelectorAll('mark.ssd-red-hit').forEach(function (mk) {
+        var parent = mk.parentNode;
+        if (!parent) return;
+        parent.replaceChild(document.createTextNode(mk.textContent || ''), mk);
+        parent.normalize();
+      });
+    }
+
+    function findScroller(el) {
+      var cur = el ? el.parentElement : null;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        var st = window.getComputedStyle(cur);
+        var oy = st.overflowY;
+        if ((oy === 'auto' || oy === 'scroll' || oy === 'overlay') && cur.scrollHeight > cur.clientHeight + 4) {
+          return cur;
+        }
+        cur = cur.parentElement;
+      }
+      return null;
+    }
+
+    function scrollToTarget(el) {
+      if (!el) return;
+      var scroller = findScroller(el);
+      if (scroller) {
+        var elRect = el.getBoundingClientRect();
+        var scRect = scroller.getBoundingClientRect();
+        var top = scroller.scrollTop + (elRect.top - scRect.top) - Math.max(80, scRect.height * 0.25);
+        scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }
+      try {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      } catch (e) {}
+    }
+
+    function highlightExactTextInContainer(container, needle, fallbackEl) {
+      clearRedMarks();
+      if (!container) return;
+      var q = (needle || '').trim().toLowerCase();
+      var matchedNode = null;
+
+      if (q) {
+        var walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+          acceptNode: function (node) {
+            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            var p = node.parentElement;
+            if (!p) return NodeFilter.FILTER_REJECT;
+            var tag = p.tagName;
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'MARK' || tag === 'INPUT' || tag === 'TEXTAREA') {
+              return NodeFilter.FILTER_REJECT;
+            }
+            if (node.nodeValue.toLowerCase().indexOf(q) !== -1) return NodeFilter.FILTER_ACCEPT;
+            return NodeFilter.FILTER_SKIP;
           }
-          var hit = (tr.textContent || '').toLowerCase().indexOf(q) !== -1;
-          tr.classList.toggle('hidden', !hit);
+        });
+
+        var textNodes = [];
+        var n;
+        while ((n = walker.nextNode())) textNodes.push(n);
+
+        var re = new RegExp('(' + escapeRegExp(needle) + ')', 'ig');
+        textNodes.forEach(function (tn) {
+          var val = tn.nodeValue;
+          if (!re.test(val)) return;
+          re.lastIndex = 0;
+          var frag = document.createDocumentFragment();
+          var last = 0;
+          var m;
+          while ((m = re.exec(val)) !== null) {
+            if (m.index > last) frag.appendChild(document.createTextNode(val.slice(last, m.index)));
+            var mark = document.createElement('mark');
+            mark.className = 'ssd-red-hit';
+            mark.textContent = m[0];
+            if (!matchedNode) matchedNode = mark;
+            frag.appendChild(mark);
+            last = m.index + m[0].length;
+          }
+          if (last < val.length) frag.appendChild(document.createTextNode(val.slice(last)));
+          tn.parentNode.replaceChild(frag, tn);
         });
       }
-      return matched;
-    }
 
-    if (searchInput) {
-      searchInput.addEventListener('input', function () { applyHeaderSearch(searchInput.value); });
-      searchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-          searchInput.value = '';
-          applyHeaderSearch('');
-        }
-      });
-    }
-    if (clearBtn && searchInput) {
-      clearBtn.addEventListener('click', function () {
-        searchInput.value = '';
-        applyHeaderSearch('');
-        searchInput.focus();
-      });
-    }
-
-    function openGhPopup() {
-      if (!ghModal) return;
-      ghModal.classList.remove('hidden');
-      if (statusEl) {
-        var cfgMsg = document.getElementById('ghStatusMsg');
-        statusEl.textContent = (cfgMsg && cfgMsg.textContent) ? cfgMsg.textContent.trim() : 'GitHub DB ready';
+      var scrollEl = matchedNode || fallbackEl || container;
+      scrollToTarget(scrollEl);
+      if (!matchedNode && (fallbackEl || container)) {
+        var target = fallbackEl || container;
+        target.classList.remove('ssd-subject-highlight');
+        void target.offsetWidth;
+        target.classList.add('ssd-subject-highlight');
+        setTimeout(function () { target.classList.remove('ssd-subject-highlight'); }, 1600);
       }
     }
-    function closeGhPopup() {
-      if (ghModal) ghModal.classList.add('hidden');
+
+    function openView(viewName) {
+      var nav = document.querySelector('#navMenu [data-view="' + viewName + '"], [data-view="' + viewName + '"]');
+      if (nav) {
+        nav.click();
+      } else {
+        document.querySelectorAll('[id^="view-"]').forEach(function (v) { v.classList.add('hidden'); });
+        var target = document.getElementById('view-' + viewName);
+        if (target) target.classList.remove('hidden');
+      }
+      var sidebar = document.getElementById('sidebar');
+      if (sidebar && window.innerWidth < 1024) sidebar.classList.add('-translate-x-full');
     }
 
-    if (ghBtn) {
-      ghBtn.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        openGhPopup();
-      });
+    window.openGithubSyncTab = function (e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      openView('github-sync');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function getStateSnapshot() {
+      if (typeof state !== 'undefined' && state) return state;
+      try {
+        var raw = localStorage.getItem('sahil_study_room_state_v2');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return null;
     }
-    if (closeGhBtn) closeGhBtn.addEventListener('click', closeGhPopup);
-    if (ghModal) {
-      ghModal.addEventListener('click', function (e) {
-        if (e.target === ghModal) closeGhPopup();
-      });
+
+    function locateAndHighlight(item, query) {
+      if (!item) return;
+      openView(item.view);
+
+      setTimeout(function () {
+        var viewEl = document.getElementById('view-' + item.view) || document.body;
+        var fallbackEl = viewEl;
+
+        if (item.view === 'dashboard') {
+          var grid = document.getElementById('taskCardsGrid') || viewEl;
+          if (item.taskId) {
+            var c = grid.querySelector('[data-task-id="' + item.taskId + '"], [data-id="' + item.taskId + '"]');
+            if (c) fallbackEl = c;
+          }
+          if (fallbackEl === grid && item.taskTitle) {
+            var needle = item.taskTitle.toLowerCase();
+            var matchCard = Array.from(grid.children).find(function (el) {
+              return (el.textContent || '').toLowerCase().indexOf(needle) !== -1;
+            });
+            if (matchCard) {
+              fallbackEl = matchCard;
+            } else {
+              openView('tasks');
+              setTimeout(function () {
+                var tv = document.getElementById('view-tasks') || document.body;
+                highlightExactTextInContainer(tv, query || item.taskTitle, tv);
+              }, 140);
+              return;
+            }
+          }
+          highlightExactTextInContainer(fallbackEl, query || item.taskTitle, fallbackEl);
+        } else if (item.view === 'syllabus') {
+          var mgr = document.getElementById('syllabusManagerList') || viewEl;
+          if (item.subjectId) {
+            var sc = mgr.querySelector('[data-subject-card="' + item.subjectId + '"]');
+            if (sc) fallbackEl = sc;
+          }
+          if (fallbackEl === mgr && item.subjectName) {
+            var sn = item.subjectName.toLowerCase();
+            var sm = Array.from(mgr.children).find(function (el) {
+              return (el.textContent || '').toLowerCase().indexOf(sn) !== -1;
+            });
+            if (sm) fallbackEl = sm;
+          }
+          highlightExactTextInContainer(fallbackEl, query || item.title, fallbackEl);
+        } else {
+          highlightExactTextInContainer(viewEl, query || item.title, viewEl);
+        }
+      }, 150);
     }
-    if (pullBtn) {
-      pullBtn.addEventListener('click', function () {
-        var orig = document.getElementById('pullGhBtn');
-        if (orig) orig.click();
-        if (statusEl) statusEl.textContent = 'Pulling from GitHub...';
-      });
+
+    function bindProSearch() {
+      var ghBtn = document.getElementById('ssdGithubSyncBtn');
+      if (ghBtn && !ghBtn.dataset.v71Bound) {
+        ghBtn.dataset.v71Bound = '1';
+        ghBtn.addEventListener('click', window.openGithubSyncTab);
+      }
+
+      var input = document.getElementById('headerSearchInput');
+      var clearBtn = document.getElementById('clearHeaderSearchBtn');
+      var results = document.getElementById('headerSearchResults');
+
+      function setActiveRow(idx) {
+        if (!results) return;
+        var rows = results.querySelectorAll('[data-ridx]');
+        if (!rows.length) { activeIdx = -1; return; }
+        activeIdx = ((idx % rows.length) + rows.length) % rows.length;
+        rows.forEach(function (r, i) { r.classList.toggle('ssd-search-active', i === activeIdx); });
+        rows[activeIdx].scrollIntoView({ block: 'nearest' });
+      }
+
+      function runSearch(raw) {
+        var q = (raw || '').trim();
+        var ql = q.toLowerCase();
+        if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+        if (!results) return;
+        if (!q) {
+          results.classList.add('hidden');
+          results.innerHTML = '';
+          currentItems = [];
+          activeIdx = -1;
+          clearRedMarks();
+          return;
+        }
+
+        var items = [];
+        var st = getStateSnapshot();
+
+        // 1. Tasks (Dashboard first priority)
+        if (st && Array.isArray(st.tasks)) {
+          st.tasks.forEach(function (t) {
+            var title = t.title || t.name || t.topic || t.subject || '';
+            var hay = (title + ' ' + (t.subject || '') + ' ' + (t.topic || '') + ' ' + (t.notes || '') + ' ' + (t.date || '')).toLowerCase();
+            if (hay.indexOf(ql) !== -1) {
+              items.push({
+                type: 'Task',
+                badge: 'bg-rose-500/15 text-rose-600 dark:text-rose-300',
+                title: title || 'Task Card',
+                sub: [t.subject, t.date, t.startTime].filter(Boolean).join(' · ') || 'Dashboard Card',
+                view: 'dashboard',
+                taskId: t.id || null,
+                taskTitle: title || '',
+                subjectId: null,
+                subjectName: null
+              });
+            }
+          });
+        }
+
+        // 2. Syllabus subjects & chapters
+        if (st && Array.isArray(st.syllabus)) {
+          st.syllabus.forEach(function (subj) {
+            var sName = subj.subject || subj.name || 'Subject';
+            if (sName.toLowerCase().indexOf(ql) !== -1) {
+              items.push({
+                type: 'Subject',
+                badge: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300',
+                title: sName,
+                sub: ((subj.chapters || []).length) + ' chapters',
+                view: 'syllabus',
+                taskId: null,
+                subjectId: subj.id,
+                subjectName: sName
+              });
+            }
+            (subj.chapters || []).forEach(function (ch) {
+              var cName = ch.title || ch.name || '';
+              if (cName.toLowerCase().indexOf(ql) !== -1) {
+                items.push({
+                  type: 'Chapter',
+                  badge: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
+                  title: cName,
+                  sub: sName,
+                  view: 'syllabus',
+                  taskId: null,
+                  subjectId: subj.id,
+                  subjectName: sName
+                });
+              }
+            });
+          });
+        }
+
+        // 3. Notes
+        var notesEl = document.getElementById('notesTextarea');
+        var notesTxt = (st && typeof st.notes === 'string') ? st.notes : (notesEl ? notesEl.value : '');
+        if (notesTxt && notesTxt.toLowerCase().indexOf(ql) !== -1) {
+          var idx = notesTxt.toLowerCase().indexOf(ql);
+          items.push({
+            type: 'Notes',
+            badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+            title: 'Match in Notes',
+            sub: notesTxt.slice(Math.max(0, idx - 22), idx + 54).replace(/\n/g, ' '),
+            view: 'notes',
+            taskId: null,
+            subjectId: null,
+            subjectName: null
+          });
+        }
+
+        currentItems = items.slice(0, 12);
+        activeIdx = currentItems.length ? 0 : -1;
+
+        if (!currentItems.length) {
+          results.innerHTML = '<div class="px-3 py-3 text-xs text-slate-500 dark:text-slate-400 text-center">No results for "' + esc(q) + '"</div>';
+        } else {
+          results.innerHTML = currentItems.map(function (it, i) {
+            return '<button type="button" data-ridx="' + i + '" class="w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-rose-500/10 transition ' + (i === 0 ? 'ssd-search-active' : '') + '">' +
+              '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ' + it.badge + ' shrink-0">' + esc(it.type) + '</span>' +
+              '<div class="min-w-0 flex-1">' +
+                '<p class="text-xs font-semibold text-slate-900 dark:text-white truncate">' + highlightSnippet(it.title, q) + '</p>' +
+                '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">' + highlightSnippet(it.sub, q) + '</p>' +
+              '</div>' +
+            '</button>';
+          }).join('');
+
+          results.querySelectorAll('[data-ridx]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              var it = currentItems[Number(btn.getAttribute('data-ridx'))];
+              if (!it) return;
+              results.classList.add('hidden');
+              locateAndHighlight(it, q);
+            });
+          });
+        }
+        results.classList.remove('hidden');
+      }
+
+      if (input && !input.dataset.v71Search) {
+        input.dataset.v71Search = '1';
+        input.addEventListener('input', function () { runSearch(input.value); });
+        input.addEventListener('focus', function () { if (input.value.trim()) runSearch(input.value); });
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowDown' && currentItems.length) {
+            e.preventDefault();
+            setActiveRow(activeIdx + 1);
+          } else if (e.key === 'ArrowUp' && currentItems.length) {
+            e.preventDefault();
+            setActiveRow(activeIdx - 1);
+          } else if (e.key === 'Enter' && activeIdx >= 0 && currentItems[activeIdx]) {
+            e.preventDefault();
+            results.classList.add('hidden');
+            locateAndHighlight(currentItems[activeIdx], input.value.trim());
+          } else if (e.key === 'Escape') {
+            input.value = '';
+            runSearch('');
+            input.blur();
+          }
+        });
+      }
+      if (clearBtn && input && !clearBtn.dataset.v71Clear) {
+        clearBtn.dataset.v71Clear = '1';
+        clearBtn.addEventListener('click', function () { input.value = ''; runSearch(''); input.focus(); });
+      }
     }
-    if (pushBtn) {
-      pushBtn.addEventListener('click', function () {
-        var orig = document.getElementById('pushGhBtn');
-        if (orig) orig.click();
-        if (statusEl) statusEl.textContent = 'Pushing to GitHub...';
-      });
-    }
-    if (openFullBtn) {
-      openFullBtn.addEventListener('click', function () {
-        closeGhPopup();
-        var nav = document.querySelector('[data-view="github-sync"]');
-        if (nav) nav.click();
-      });
-    }
-  })();
 
+    document.addEventListener('click', function (e) {
+      var results = document.getElementById('headerSearchResults');
+      if (!results || results.classList.contains('hidden')) return;
+      if (e.target.closest('.ssd-search-wrap')) return;
+      results.classList.add('hidden');
+    });
 
+    // Delegated Syllabus subject card click -> PC & Mobile auto-scroll
+    document.addEventListener('click', function (e) {
+      var breakdown = document.getElementById('syllabusBreakdown');
+      var mgrList = document.getElementById('syllabusManagerList');
+      if (!breakdown || !mgrList || !breakdown.contains(e.target)) return;
 
+      var card = e.target.closest('div, button, article');
+      if (!card || card === breakdown) return;
+      while (card.parentElement && card.parentElement !== breakdown) card = card.parentElement;
+      var titleEl = card.querySelector('h4, h3, p, span, strong');
+      var name = titleEl ? (titleEl.textContent || '').trim().toLowerCase() : '';
+      var target = Array.from(mgrList.children).find(function (c) {
+        return name && (c.textContent || '').toLowerCase().indexOf(name) !== -1;
+      }) || mgrList;
+      highlightExactTextInContainer(target, name, target);
+    });
 
-
-
-
-  // Global direct handler: clicking status bar GitHub DB Sync opens the GitHub Sync tab
-  window.openGithubSyncTab = function (e) {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    var navBtn = document.querySelector('#navMenu [data-view="github-sync"], [data-view="github-sync"]');
-    if (navBtn) {
-      navBtn.click();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bindProSearch);
     } else {
-      document.querySelectorAll('[id^="view-"]').forEach(function (v) { v.classList.add('hidden'); });
-      var target = document.getElementById('view-github-sync');
-      if (target) target.classList.remove('hidden');
-    }
-    var sidebar = document.getElementById('sidebar');
-    if (sidebar && window.innerWidth < 1024) {
-      sidebar.classList.add('-translate-x-full');
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  (function bindStatusBarGithubTab() {
-    var ghBtn = document.getElementById('ssdGithubSyncBtn');
-    if (ghBtn && !ghBtn.dataset.v65TabBound) {
-      ghBtn.dataset.v65TabBound = '1';
-      ghBtn.addEventListener('click', window.openGithubSyncTab);
+      bindProSearch();
     }
   })();
 

@@ -590,3 +590,76 @@ body.task-modal-open > :not(#taskModal):not(script) {
   filter: blur(8px) brightness(0.86);
   transition: filter 0.2s ease;
 }
+
+/* === v67 Clean Animated Transparent Search Bar & Syllabus Highlight === */
+.ssd-search-wrap {
+  position: relative;
+  width: 13rem;
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 640px) {
+  .ssd-search-wrap { width: 17rem; }
+  .ssd-search-wrap:focus-within { width: 21rem; }
+}
+@media (min-width: 768px) {
+  .ssd-search-wrap { width: 19rem; }
+  .ssd-search-wrap:focus-within { width: 24rem; }
+}
+#headerSearchInput {
+  background-color: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.dark #headerSearchInput {
+  background-color: rgba(17, 25, 44, 0.38);
+}
+#headerSearchInput:focus {
+  background-color: rgba(255, 255, 255, 0.52);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+}
+.dark #headerSearchInput:focus {
+  background-color: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.24);
+}
+#headerSearchResults {
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: ssdSearchFade 0.18s ease-out;
+}
+.dark #headerSearchResults {
+  background-color: rgba(11, 18, 34, 0.94);
+}
+@keyframes ssdSearchFade {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ssd-subject-highlight {
+  outline: 2px solid rgba(99, 102, 241, 0.9);
+  box-shadow: 0 0 24px rgba(99, 102, 241, 0.3);
+  transition: box-shadow 0.3s ease, outline-color 0.3s ease;
+}
+
+/* === v71 Pro Search Red Text Highlight & Active Suggestion === */
+mark.ssd-red-hit {
+  background: rgba(239, 68, 68, 0.16);
+  color: #ef4444 !important;
+  font-weight: 700;
+  padding: 0 3px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45), 0 0 14px rgba(239, 68, 68, 0.25);
+  animation: ssdRedPulse 1.6s ease-out 2;
+}
+.dark mark.ssd-red-hit {
+  background: rgba(248, 113, 113, 0.2);
+  color: #f87171 !important;
+}
+@keyframes ssdRedPulse {
+  0% { background: rgba(239, 68, 68, 0.36); transform: scale(1.03); }
+  100% { background: rgba(239, 68, 68, 0.14); transform: scale(1); }
+}
+.ssd-search-active {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+  outline: 1px solid rgba(239, 68, 68, 0.45);
+}
