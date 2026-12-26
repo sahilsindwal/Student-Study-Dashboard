@@ -1952,6 +1952,30 @@
         }
 
         const removedIds = new Set(dayTasks.map(t => t.id));
+        try {
+          const BIN_KEY = 'sahil_study_room_task_bin_v1';
+          const rawBin = localStorage.getItem(BIN_KEY);
+          const curBin = rawBin ? JSON.parse(rawBin) : [];
+          const now = Date.now();
+          state.tasks.forEach((t, origIdx) => {
+            if (t && removedIds.has(t.id)) {
+              const dup = curBin.some(x => x.task && String(x.task.id) === String(t.id) && (now - (x.ts || 0)) < 1500);
+              if (!dup) {
+                curBin.unshift({
+                  binId: 'bin_' + now + '_' + Math.random().toString(36).slice(2, 7),
+                  ts: now,
+                  deletedAt: new Date(now).toISOString(),
+                  index: Number(origIdx || 0),
+                  taskDate: (t && t.date) ? t.date : dayKey,
+                  task: JSON.parse(JSON.stringify(t))
+                });
+              }
+            }
+          });
+          localStorage.setItem(BIN_KEY, JSON.stringify(curBin.slice(0, 60)));
+          const badge = document.getElementById('recycleBinCountBadge');
+          if (badge) badge.textContent = String(curBin.slice(0, 60).length);
+        } catch (eBin) {}
         if (activeTaskId && removedIds.has(activeTaskId)) {
           killStopwatch();
         }
@@ -3970,5 +3994,415 @@ if (typeof state !== 'undefined') {
       bindProSearch();
     }
   })();
+
+
+
+  // === v73 Task Undo Toast & Recycle Bin (Snapshot + Capture Backup) ===
+  (function initV73TaskRecycleBin() {
+    var BIN_KEY = 'sahil_study_room_task_bin_v1';
+    var STATE_KEY = 'sahil_study_room_state_v2';
+    var toastTimer = null;
+    var lastDeletedEntry = null;
+    var prevTasksById = {};
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    function readBin() {
+      try {
+        var raw = localStorage.getItem(BIN_KEY);
+        var arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeBin(arr) {
+      try {
+        localStorage.setItem(BIN_KEY, JSON.stringify((arr || []).slice(0, 60)));
+      } catch (e) {}
+      updateBinBadge();
+    }
+
+    function updateBinBadge() {
+      var count = readBin().length;
+      var badge = document.getElementById('recycleBinCountBadge');
+      if (badge) badge.textContent = String(count);
+    }
+
+    function getCurrentTasks() {
+      if (typeof state !== 'undefined' && state && Array.isArray(state.tasks)) {
+        return state.tasks;
+      }
+      try {
+        var raw = localStorage.getItem(STATE_KEY);
+        var st = raw ? JSON.parse(raw) : null;
+        if (st && Array.isArray(st.tasks)) return st.tasks;
+      } catch (e) {}
+      return [];
+    }
+
+    function syncTaskSnapshot() {
+      var tasks = getCurrentTasks();
+      var map = {};
+      tasks.forEach(function (t, i) {
+        if (t && t.id !== undefined) {
+          map[String(t.id)] = { index: i, task: JSON.parse(JSON.stringify(t)) };
+        }
+      });
+      prevTasksById = map;
+    }
+
+    function pushDeletedTask(taskObj, index) {
+      if (!taskObj) return;
+      var taskId = taskObj.id !== undefined ? String(taskObj.id) : '';
+      var bin = readBin();
+      // Avoid duplicate entry if capture click + snapshot diff both fire within 500ms
+      var now = Date.now();
+      var dup = bin.some(function (x) {
+        return x.task && String(x.task.id) === taskId && (now - (x.ts || 0)) < 1200;
+      });
+      if (dup) return;
+
+      var entry = {
+        binId: 'bin_' + now + '_' + Math.random().toString(36).slice(2, 7),
+        ts: now,
+        deletedAt: new Date(now).toISOString(),
+        index: Number(index || 0),
+        taskDate: (taskObj && taskObj.date) ? taskObj.date : '',
+        task: JSON.parse(JSON.stringify(taskObj))
+      };
+      bin.unshift(entry);
+      writeBin(bin);
+      showUndoToast(entry);
+      renderRecycleModal();
+    }
+
+    function showUndoToast(entry) {
+      lastDeletedEntry = entry;
+      var toast = document.getElementById('taskUndoToast');
+      var titleEl = document.getElementById('taskUndoToastTitle');
+      if (!toast) return;
+      var label = (entry && entry.task && (entry.task.title || entry.task.name || entry.task.subject)) || 'Task card';
+      if (titleEl) titleEl.textContent = label;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toast.classList.add('hidden');
+      }, 12000);
+    }
+
+    function insertTaskIntoArray(arr, taskObj, insertAt) {
+      var list = Array.isArray(arr) ? arr : [];
+      var exists = list.some(function (t) { return t && String(t.id) === String(taskObj.id); });
+      if (!exists) {
+        var pos = Math.min(Math.max(0, Number(insertAt || 0)), list.length);
+        list.splice(pos, 0, taskObj);
+      }
+      return list;
+    }
+
+    function applyRestoredEntryToStorage(entry) {
+      var restoredTask = JSON.parse(JSON.stringify(entry.task));
+      if (!restoredTask.date && entry.taskDate) {
+        restoredTask.date = entry.taskDate;
+      }
+      var insertAt = Math.max(0, Number(entry.index || 0));
+      var wroteToStorage = false;
+
+      try {
+        var raw = localStorage.getItem(STATE_KEY);
+        var stObj = raw ? JSON.parse(raw) : null;
+        if (stObj && typeof stObj === 'object') {
+          stObj.tasks = insertTaskIntoArray(stObj.tasks, restoredTask, insertAt);
+          var taskDateKey = restoredTask.date || entry.taskDate;
+          if (taskDateKey && stObj.history && stObj.history[taskDateKey]) {
+            stObj.history[taskDateKey].tasks = insertTaskIntoArray(stObj.history[taskDateKey].tasks, restoredTask, insertAt);
+          }
+          localStorage.setItem(STATE_KEY, JSON.stringify(stObj));
+          wroteToStorage = true;
+        }
+      } catch (eStorage) {}
+
+      return { restoredTask: restoredTask, insertAt: insertAt, wroteToStorage: wroteToStorage };
+    }
+
+    function restoreFromBin(binId) {
+      var bin = readBin();
+      var idx = bin.findIndex(function (x) { return x.binId === binId; });
+      if (idx === -1) return;
+      var entry = bin[idx];
+      if (!entry || !entry.task) return;
+
+      var applied = applyRestoredEntryToStorage(entry);
+      var updatedMem = false;
+
+      try {
+        if (typeof state !== 'undefined' && state) {
+          state.tasks = insertTaskIntoArray(state.tasks, applied.restoredTask, applied.insertAt);
+          var taskDateKey = applied.restoredTask.date || entry.taskDate;
+          if (taskDateKey) {
+            state.history = state.history || {};
+            if (state.history[taskDateKey]) {
+              state.history[taskDateKey].tasks = insertTaskIntoArray(state.history[taskDateKey].tasks, applied.restoredTask, applied.insertAt);
+            }
+          }
+          updatedMem = true;
+          if (typeof saveState === 'function') {
+            var fnToCall = saveState._v73Orig || saveState;
+            fnToCall();
+            applied.wroteToStorage = true;
+          }
+          if (typeof renderAll === 'function') renderAll();
+          syncTaskSnapshot();
+        }
+      } catch (eMem) {}
+
+      if (!applied.wroteToStorage && !updatedMem) {
+        return;
+      }
+
+      bin.splice(idx, 1);
+      writeBin(bin);
+      renderRecycleModal();
+
+      var toast = document.getElementById('taskUndoToast');
+      if (toast && (!lastDeletedEntry || lastDeletedEntry.binId === binId)) {
+        toast.classList.add('hidden');
+      }
+
+      try {
+        window.dispatchEvent(new CustomEvent('ssd:tasks-restored'));
+        window.dispatchEvent(new Event('storage'));
+      } catch (eEv) {}
+      setTimeout(function () { window.location.reload(); }, 60);
+    }
+
+    function restoreAllFromBin() {
+      var bin = readBin();
+      if (!bin.length) return;
+
+      // Restore in ascending original index order so positions stay faithful
+      var ordered = bin.slice().sort(function (a, b) {
+        return Number(a.index || 0) - Number(b.index || 0);
+      });
+
+      var anySaved = false;
+      var updatedMem = false;
+
+      ordered.forEach(function (entry) {
+        if (!entry || !entry.task) return;
+        var applied = applyRestoredEntryToStorage(entry);
+        if (applied.wroteToStorage) anySaved = true;
+
+        try {
+          if (typeof state !== 'undefined' && state) {
+            state.tasks = insertTaskIntoArray(state.tasks, applied.restoredTask, applied.insertAt);
+            var taskDateKey = applied.restoredTask.date || entry.taskDate;
+            if (taskDateKey) {
+              state.history = state.history || {};
+              if (state.history[taskDateKey]) {
+                state.history[taskDateKey].tasks = insertTaskIntoArray(state.history[taskDateKey].tasks, applied.restoredTask, applied.insertAt);
+              }
+            }
+            updatedMem = true;
+          }
+        } catch (eMem) {}
+      });
+
+      if (updatedMem && typeof saveState === 'function') {
+        var fnToCall = saveState._v73Orig || saveState;
+        fnToCall();
+        anySaved = true;
+        if (typeof renderAll === 'function') renderAll();
+        syncTaskSnapshot();
+      }
+
+      if (!anySaved && !updatedMem) return;
+
+      writeBin([]);
+      renderRecycleModal();
+      var toast = document.getElementById('taskUndoToast');
+      if (toast) toast.classList.add('hidden');
+      try {
+        window.dispatchEvent(new CustomEvent('ssd:tasks-restored'));
+        window.dispatchEvent(new Event('storage'));
+      } catch (eEv) {}
+      setTimeout(function () { window.location.reload(); }, 60);
+    }
+    function renderRecycleModal() {
+      var listEl = document.getElementById('taskRecycleList');
+      if (!listEl) return;
+      var bin = readBin();
+      if (!bin.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Recycle bin empty hai.</p>';
+        return;
+      }
+      listEl.innerHTML = bin.map(function (entry) {
+        var t = entry.task || {};
+        var title = t.title || t.name || t.subject || 'Untitled Task';
+        var meta = [t.subject, t.date, t.startTime].filter(Boolean).join(' · ') || 'Saved Task';
+        return '<div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">' +
+          '<div class="min-w-0">' +
+            '<p class="text-xs font-bold text-slate-900 dark:text-white truncate">' + esc(title) + '</p>' +
+            '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">' + esc(meta) + '</p>' +
+          '</div>' +
+          '<button type="button" data-restore-bin="' + esc(entry.binId) + '" class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Restore</button>' +
+        '</div>';
+      }).join('');
+
+      listEl.querySelectorAll('[data-restore-bin]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          restoreFromBin(btn.getAttribute('data-restore-bin'));
+        });
+      });
+    }
+
+    function openRecycleModal() {
+      renderRecycleModal();
+      var modal = document.getElementById('taskRecycleModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeRecycleModal() {
+      var modal = document.getElementById('taskRecycleModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    window.ssdOpenTaskRecycleBin = openRecycleModal;
+    window.ssdUndoLastTask = function () {
+      if (lastDeletedEntry) restoreFromBin(lastDeletedEntry.binId);
+    };
+
+    // 1. Capture-phase backup when clicking `[data-remove-task]` (even if click lands on icon/span inside button)
+    document.addEventListener('click', function (e) {
+      var remBtn = e.target && e.target.closest ? e.target.closest('[data-remove-task]') : null;
+      if (!remBtn) return;
+      var id = remBtn.getAttribute('data-remove-task');
+      var tasks = getCurrentTasks();
+      var idx = tasks.findIndex(function (t) { return t && String(t.id) === String(id); });
+      if (idx !== -1) {
+        pushDeletedTask(tasks[idx], idx);
+      } else if (id && prevTasksById[String(id)]) {
+        pushDeletedTask(prevTasksById[String(id)].task, prevTasksById[String(id)].index);
+      }
+    }, true);
+
+    // 2. Wrap `saveState` if available so any task removal anywhere is automatically caught
+    if (typeof saveState === 'function' && !saveState._v73Wrapped) {
+      var origSaveState = saveState;
+      saveState = function () {
+        var current = getCurrentTasks();
+        var currentIds = {};
+        current.forEach(function (t) { if (t && t.id !== undefined) currentIds[String(t.id)] = true; });
+        Object.keys(prevTasksById).forEach(function (oldId) {
+          if (!currentIds[oldId]) {
+            var snap = prevTasksById[oldId];
+            pushDeletedTask(snap.task, snap.index);
+          }
+        });
+        var res = origSaveState.apply(this, arguments);
+        syncTaskSnapshot();
+        return res;
+      };
+      saveState._v73Wrapped = true;
+    }
+
+    function bindUi() {
+      syncTaskSnapshot();
+      updateBinBadge();
+      renderRecycleModal();
+
+      var undoBtn = document.getElementById('taskUndoToastBtn');
+      if (undoBtn && !undoBtn.dataset.v73Bound) {
+        undoBtn.dataset.v73Bound = '1';
+        undoBtn.addEventListener('click', function () {
+          if (lastDeletedEntry) {
+            restoreFromBin(lastDeletedEntry.binId);
+          } else {
+            var bin = readBin();
+            if (bin.length) restoreFromBin(bin[0].binId);
+          }
+        });
+      }
+
+      var openFromToast = document.getElementById('taskRecycleOpenBtn');
+      if (openFromToast && !openFromToast.dataset.v73Bound) {
+        openFromToast.dataset.v73Bound = '1';
+        openFromToast.addEventListener('click', openRecycleModal);
+      }
+
+      var openFromHeader = document.getElementById('openRecycleBinHeaderBtn');
+      if (openFromHeader && !openFromHeader.dataset.v73Bound) {
+        openFromHeader.dataset.v73Bound = '1';
+        openFromHeader.addEventListener('click', openRecycleModal);
+      }
+
+      var closeBtn = document.getElementById('closeRecycleModalBtn');
+      if (closeBtn && !closeBtn.dataset.v73Bound) {
+        closeBtn.dataset.v73Bound = '1';
+        closeBtn.addEventListener('click', closeRecycleModal);
+      }
+
+      var restoreAllBtn = document.getElementById('restoreAllRecycleBinBtn');
+      if (restoreAllBtn && !restoreAllBtn.dataset.v75Bound) {
+        restoreAllBtn.dataset.v75Bound = '1';
+        restoreAllBtn.addEventListener('click', restoreAllFromBin);
+      }
+
+      var clearBtn = document.getElementById('clearRecycleBinBtn');
+      if (clearBtn && !clearBtn.dataset.v73Bound) {
+        clearBtn.dataset.v73Bound = '1';
+        clearBtn.addEventListener('click', function () {
+          writeBin([]);
+          renderRecycleModal();
+        });
+      }
+
+      var modal = document.getElementById('taskRecycleModal');
+      if (modal && !modal.dataset.v73Bound) {
+        modal.dataset.v73Bound = '1';
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeRecycleModal();
+        });
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bindUi);
+    } else {
+      bindUi();
+    }
+  })();
+
+
+
+  // === v76 Zero-Reload Task Restore Sync ===
+  window.addEventListener('ssd:tasks-restored', function () {
+    try {
+      var key = (typeof STORAGE_KEY !== 'undefined') ? STORAGE_KEY : 'sahil_study_room_state_v2';
+      var raw = localStorage.getItem(key);
+      if (raw && typeof state !== 'undefined' && state) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.tasks)) {
+          state.tasks = parsed.tasks;
+        }
+        if (parsed && parsed.history) {
+          state.history = parsed.history;
+        }
+      }
+      if (typeof renderTaskCards === 'function') renderTaskCards();
+      if (typeof renderAllTasksView === 'function') renderAllTasksView();
+      if (typeof renderSyllabusBreakdown === 'function') renderSyllabusBreakdown();
+      if (typeof renderDonutStats === 'function') renderDonutStats();
+      if (typeof renderTimeline === 'function') renderTimeline();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof updateBinBadge === 'function') updateBinBadge();
+    } catch (e) {}
+  });
 
 })();

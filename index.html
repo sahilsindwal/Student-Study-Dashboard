@@ -26,7 +26,7 @@
     };
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="css/styles.css?v=v71" />
+  <link rel="stylesheet" href="css/styles.css?v=v78" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
@@ -309,7 +309,7 @@
             <div>
               <div class="flex items-center justify-between mb-3">
                 <h3 class="font-bold text-base">Scheduled Task Cards</h3>
-                <span id="taskCountBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-800 font-medium">0 Tasks</span>
+                <span id="taskCountBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-800 font-medium">0 Tasks</span> <button id="openRecycleBinHeaderBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-cyan-400/60 transition"><span>Recycle Bin</span><span id="recycleBinCountBadge" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-amber-400/20 text-amber-700 dark:text-amber-300">0</span></button>
               
               </div>
               <div class="flex flex-wrap items-center gap-2 mt-3 mb-3 p-2.5 rounded-xl border border-indigo-200/70 dark:border-indigo-800/60 bg-indigo-50/50 dark:bg-indigo-950/30">
@@ -939,8 +939,8 @@
     </div>
   </div>
 
-  <script src="js/github-db.js?v=v71"></script>
-  <script src="js/app.js?v=v71"></script>
+  <script src="js/github-db.js?v=v78"></script>
+  <script src="js/app.js?v=v78"></script>
 
   <!-- Transparent Animated GitHub Upload / Download Overlay -->
   <div id="ghSyncOverlay" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950/35 backdrop-blur-md transition-opacity duration-300 opacity-0">
@@ -1045,5 +1045,38 @@
       });
     })();
   </script>
-</body></body>
+</body>
+  <!-- v72 Undo Toast (appears right after removing a task card) -->
+  <div id="taskUndoToast" class="hidden fixed bottom-5 right-5 z-[70] max-w-sm w-[calc(100vw-2.5rem)] rounded-2xl bg-slate-900/95 text-white border border-slate-700/80 shadow-2xl px-4 py-3 flex items-center justify-between gap-3 backdrop-blur-md">
+    <div class="min-w-0">
+      <p class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">Task Removed</p>
+      <p id="taskUndoToastTitle" class="text-xs font-semibold truncate">Task deleted</p>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="taskUndoToastBtn" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold transition">Undo</button>
+      <button id="taskRecycleOpenBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition" title="Open Recycle Bin">Recycle Bin</button>
+    </div>
+  </div>
+
+  <!-- v72 Task Recycle Bin Modal -->
+  <div id="taskRecycleModal" class="hidden fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="w-full max-w-xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Task Recycle Bin</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Galti se delete hue task cards ko restore karein</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="restoreAllRecycleBinBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition">Restore All</button>
+          <button id="clearRecycleBinBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition">Empty Bin</button>
+          <button id="closeRecycleModalBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">✕</button>
+        </div>
+      </div>
+      <div id="taskRecycleList" class="max-h-80 overflow-y-auto custom-scroll space-y-2">
+        <p class="text-xs text-slate-400 text-center py-6">Recycle bin empty hai.</p>
+      </div>
+    </div>
+  </div>
+
+</body>
 </html>
