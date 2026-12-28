@@ -350,9 +350,13 @@
   }
 
   function taskProgress(task) {
-    const total = task.chapters.length;
-    if (!total) return { done: 0, total: 0, pct: 0, completed: false };
-    const done = task.chapters.filter(c => c.done).length;
+    const chapters = Array.isArray(task && task.chapters) ? task.chapters : [];
+    const total = chapters.length;
+    if (!total) {
+      const doneFlag = Boolean(task && (task.manualCompleted || task.completed));
+      return { done: 0, total: 0, pct: doneFlag ? 100 : 0, completed: doneFlag };
+    }
+    const done = chapters.filter(c => c.done).length;
     const pct = Math.round((done / total) * 100);
     return { done, total, pct, completed: done === total };
   }
@@ -1270,7 +1274,8 @@
                   ${escapeHtml(task.subject)}
                 </h4>
               </div>
-              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${
                 p.completed
                   ? 'bg-emerald-600 text-white'
                   : isRunning
@@ -1281,6 +1286,8 @@
               }">
                 ${p.completed ? 'COMPLETED' : isRunning ? 'RUNNING' : isThisPaused ? 'PAUSED' : 'SCHEDULED'}
               </span>
+                <button type="button" data-toggle-complete-task="${task.id}" title="${p.completed ? 'Mark as Incomplete' : 'Mark as Completed'}" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border transition active:scale-95 ${p.completed ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/25' : 'bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400'}">${p.completed ? '✓ Done' : '○ Mark Done'}</button>
+              </div>
             </div>
 
             <div class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-3 gap-y-1">
@@ -3507,6 +3514,99 @@
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
       window.lucide.createIcons();
     }
+  }, true);
+
+
+  // === Mark Done (per card) & Mark All Completed (next to Delete Day Tasks) ===
+  document.addEventListener('click', function (e) {
+    try {
+      const target = e.target && e.target.closest ? e.target : null;
+      if (!target) return;
+
+      const applyDone = (task, done) => {
+        if (!task) return;
+        const flag = Boolean(done);
+        task.completed = flag;
+        task.manualCompleted = flag;
+        if (Array.isArray(task.chapters)) {
+          task.chapters.forEach(ch => {
+            if (ch && typeof ch === 'object') ch.done = flag;
+          });
+        }
+        if (flag) {
+          const dur = (typeof getTaskDurationSeconds === 'function') ? getTaskDurationSeconds(task) : 0;
+          if (dur > 0 && Number(task.completedSeconds || task.elapsedSeconds || 0) < dur) {
+            task.completedSeconds = dur;
+            task.elapsedSeconds = dur;
+          }
+          task.progress = 100;
+          task.status = 'completed';
+        } else {
+          task.status = 'scheduled';
+          task.progress = 0;
+        }
+      };
+
+      const isTaskComplete = (task) => {
+        if (!task) return false;
+        if (typeof taskProgress === 'function') return Boolean(taskProgress(task).completed);
+        return Boolean(task.completed || task.manualCompleted);
+      };
+
+      const cardBtn = target.closest('[data-toggle-complete-task]');
+      if (cardBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = cardBtn.getAttribute('data-toggle-complete-task');
+        if (!id || typeof state === 'undefined' || !state || !Array.isArray(state.tasks)) return;
+        const task = state.tasks.find(t => t && String(t.id) === String(id));
+        if (!task) return;
+        const nextDone = !isTaskComplete(task);
+        if (nextDone && typeof activeTaskId !== 'undefined' && activeTaskId && String(activeTaskId) === String(id) && typeof killStopwatch === 'function') {
+          killStopwatch();
+        }
+        applyDone(task, nextDone);
+        if (typeof saveState === 'function') {
+          const fn = saveState._v73Orig || saveState;
+          fn();
+        }
+        if (typeof renderAll === 'function') renderAll();
+        return;
+      }
+
+      const allBtn = target.closest('#completeDayTasksBtn');
+      if (allBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof state === 'undefined' || !state || !Array.isArray(state.tasks)) return;
+        const dayTasks = (typeof getTasksForSelectedDate === 'function') ? (getTasksForSelectedDate() || []) : [];
+        const status = document.getElementById('transferTasksStatus');
+        const dayKey = (typeof selectedDate !== 'undefined') ? selectedDate : '';
+        if (!dayTasks.length) {
+          if (status) status.textContent = `No tasks to mark completed on ${dayKey}.`;
+          return;
+        }
+        const nextDone = !dayTasks.every(isTaskComplete);
+        dayTasks.forEach(t => {
+          if (!t) return;
+          if (nextDone && typeof activeTaskId !== 'undefined' && activeTaskId && String(activeTaskId) === String(t.id) && typeof killStopwatch === 'function') {
+            killStopwatch();
+          }
+          applyDone(t, nextDone);
+        });
+        if (typeof saveState === 'function') {
+          const fn = saveState._v73Orig || saveState;
+          fn();
+        }
+        if (typeof renderAll === 'function') renderAll();
+        if (status) {
+          status.textContent = nextDone
+            ? `Marked all ${dayTasks.length} task(s) completed on ${dayKey}.`
+            : `Marked all ${dayTasks.length} task(s) incomplete on ${dayKey}.`;
+          setTimeout(() => { if (status) status.textContent = ''; }, 4000);
+        }
+      }
+    } catch (err) {}
   }, true);
 
 })();
