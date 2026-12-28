@@ -3571,6 +3571,13 @@
           fn();
         }
         if (typeof renderAll === 'function') renderAll();
+        const allBtnNow = document.getElementById('completeDayTasksBtn');
+        if (allBtnNow && typeof getTasksForSelectedDate === 'function') {
+          const dt = getTasksForSelectedDate() || [];
+          const allDoneNow = dt.length > 0 && dt.every(isTaskComplete);
+          allBtnNow.textContent = allDoneNow ? 'Unmark All' : 'Mark All Completed';
+          allBtnNow.setAttribute('aria-pressed', allDoneNow ? 'true' : 'false');
+        }
         return;
       }
 
@@ -3599,6 +3606,11 @@
           fn();
         }
         if (typeof renderAll === 'function') renderAll();
+        const btnNow = document.getElementById('completeDayTasksBtn');
+        if (btnNow) {
+          btnNow.textContent = nextDone ? 'Unmark All' : 'Mark All Completed';
+          btnNow.setAttribute('aria-pressed', nextDone ? 'true' : 'false');
+        }
         if (status) {
           status.textContent = nextDone
             ? `Marked all ${dayTasks.length} task(s) completed on ${dayKey}.`
@@ -3608,7 +3620,6 @@
       }
     } catch (err) {}
   }, true);
-
 })();
 
 
