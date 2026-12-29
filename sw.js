@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahil-study-room-v85';
+const CACHE_NAME = 'sahil-study-room-v86';
 const ASSETS = [
   './',
   './index.html',

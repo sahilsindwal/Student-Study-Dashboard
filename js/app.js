@@ -525,29 +525,25 @@
       if (p.completed) {
         completedCount++;
         const spentSec = Number(task.elapsedSeconds || 0);
-        if (spentSec > 0 && spentSec < plannedSec) {
+        if (spentSec > 0 && remSec > 0 && spentSec < plannedSec) {
           totalEarnedSavedSec += (plannedSec - spentSec);
-        } else if (remSec > 0 && plannedSec > 0) {
-          totalEarnedSavedSec += Math.min(plannedSec, remSec);
         }
       }
     });
 
     const totalWasteSec = totalLateWasteSec + totalOvertimeWasteSec;
-    // Net saving time = earned saved time minus total waste time, clamped at 0 so it never shows '-'
-    const netSavedSec = Math.max(0, totalEarnedSavedSec - totalWasteSec);
+    const netBalanceSec = totalEarnedSavedSec - totalWasteSec;
+    const netSign = netBalanceSec >= 0 ? '+' : '-';
 
     if (plannedEl) plannedEl.textContent = formatDurationShort(totalPlannedSec);
     if (plannedSubEl) plannedSubEl.textContent = `${dayTasks.length} scheduled (${selectedDate})`;
 
     if (savedEl) {
-      savedEl.textContent = `+${formatDurationShort(netSavedSec)}`;
+      savedEl.textContent = `+${formatDurationShort(totalEarnedSavedSec)}`;
       savedEl.className = 'text-lg font-extrabold font-mono text-emerald-700 dark:text-emerald-300 leading-tight';
     }
     if (savedSubEl) {
-      savedSubEl.textContent = totalWasteSec > 0
-        ? `-${formatDurationShort(totalWasteSec)} cut from waste`
-        : `${completedCount} completed`;
+      savedSubEl.textContent = `${completedCount} done · Net: ${netSign}${formatDurationShort(Math.abs(netBalanceSec))}`;
     }
 
     if (wasteEl) wasteEl.textContent = formatHMS(totalWasteSec);
@@ -3557,11 +3553,8 @@
           });
         }
         if (flag) {
-          const dur = (typeof getTaskDurationSeconds === 'function') ? getTaskDurationSeconds(task) : 0;
-          if (dur > 0 && Number(task.completedSeconds || task.elapsedSeconds || 0) < dur) {
-            task.completedSeconds = dur;
-            task.elapsedSeconds = dur;
-          }
+          const realSpent = Number(task.elapsedSeconds || 0);
+          task.completedSeconds = realSpent;
           task.progress = 100;
           task.status = 'completed';
         } else {
