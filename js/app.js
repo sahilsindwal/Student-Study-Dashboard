@@ -417,21 +417,25 @@
 
   function recordLateStartIfNeeded(task) {
     if (!task) return;
-    if (task._lateStartRecorded && typeof task.wastedSeconds === 'number') return;
     const schedMs = getScheduledStartMs(task);
     if (!schedMs) return;
     const nowMs = Date.now();
     const rawPlannedSec = Math.max(1, getTaskDurationSeconds(task));
+    const alreadyRecorded = Boolean(task._lateStartRecorded) && typeof task.wastedSeconds === 'number' && task.wastedSeconds > 0;
+    if (alreadyRecorded) return;
     if (nowMs > schedMs) {
       const lateSec = Math.floor((nowMs - schedMs) / 1000);
       task.wastedSeconds = lateSec;
       task._lateStartRecorded = true;
-      const nextRem = Math.max(0, rawPlannedSec - lateSec);
+      const baseRem = (typeof task.remainingSeconds === 'number' && task.remainingSeconds > 0)
+        ? Math.min(task.remainingSeconds, rawPlannedSec)
+        : rawPlannedSec;
+      const nextRem = Math.max(0, baseRem - lateSec);
       task.remainingSeconds = nextRem;
       if (activeTaskId === task.id) {
         remainingSeconds = nextRem;
       }
-    } else {
+    } else if (typeof task.wastedSeconds !== 'number') {
       task.wastedSeconds = 0;
       task._lateStartRecorded = true;
     }
@@ -523,6 +527,8 @@
         const spentSec = Number(task.elapsedSeconds || 0);
         if (spentSec > 0 && spentSec < plannedSec) {
           totalEarnedSavedSec += (plannedSec - spentSec);
+        } else if (spentSec === 0 && remSec > 0 && remSec < plannedSec) {
+          totalEarnedSavedSec += remSec;
         }
       }
     });
