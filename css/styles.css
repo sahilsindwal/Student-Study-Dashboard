@@ -663,3 +663,19 @@ mark.ssd-red-hit {
   background-color: rgba(239, 68, 68, 0.12) !important;
   outline: 1px solid rgba(239, 68, 68, 0.45);
 }
+
+/* === v85 Fix: Prevent top clipping on right/center pane cards when scrolling back up === */
+.pane-scroll-right,
+.pane-scroll-center {
+  padding-top: 6px !important;
+  padding-bottom: 16px !important;
+  scroll-padding-top: 8px;
+}
+
+.pane-scroll-right > div:first-child {
+  margin-top: 2px;
+}
+
+.pane-scroll-right > div:hover {
+  transform: none !important;
+}
