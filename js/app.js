@@ -527,8 +527,8 @@
         const spentSec = Number(task.elapsedSeconds || 0);
         if (spentSec > 0 && spentSec < plannedSec) {
           totalEarnedSavedSec += (plannedSec - spentSec);
-        } else if (spentSec === 0 && remSec > 0 && remSec < plannedSec) {
-          totalEarnedSavedSec += remSec;
+        } else if (remSec > 0 && plannedSec > 0) {
+          totalEarnedSavedSec += Math.min(plannedSec, remSec);
         }
       }
     });
