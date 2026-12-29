@@ -416,19 +416,31 @@
   }
 
   function recordLateStartIfNeeded(task) {
-    if (!task || typeof task.wastedSeconds === 'number') return;
+    if (!task) return;
+    if (task._lateStartRecorded && typeof task.wastedSeconds === 'number') return;
     const schedMs = getScheduledStartMs(task);
     if (!schedMs) return;
     const nowMs = Date.now();
+    const rawPlannedSec = Math.max(1, getTaskDurationSeconds(task));
     if (nowMs > schedMs) {
-      task.wastedSeconds = Math.floor((nowMs - schedMs) / 1000);
+      const lateSec = Math.floor((nowMs - schedMs) / 1000);
+      task.wastedSeconds = lateSec;
+      task._lateStartRecorded = true;
+      const nextRem = Math.max(0, rawPlannedSec - lateSec);
+      task.remainingSeconds = nextRem;
+      if (activeTaskId === task.id) {
+        remainingSeconds = nextRem;
+      }
     } else {
       task.wastedSeconds = 0;
+      task._lateStartRecorded = true;
     }
   }
 
   function getTaskTimeVisuals(task) {
-    const plannedSec = Math.max(1, getTaskDurationSeconds(task));
+    const rawPlannedSec = Math.max(1, getTaskDurationSeconds(task));
+    const lateSec = Math.max(0, Number(task && task.wastedSeconds || 0));
+    const plannedSec = Math.max(1, rawPlannedSec - lateSec);
     const isActive = activeTaskId === task.id;
     const savedRem = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : plannedSec;
     const remSec = isActive ? remainingSeconds : savedRem;
@@ -491,11 +503,12 @@
 
     const dayTasks = getTasksForSelectedDate();
     dayTasks.forEach(task => {
-      const plannedSec = getTaskDurationSeconds(task);
+      const rawPlannedSec = getTaskDurationSeconds(task);
+      const lateSec = Math.max(0, Number(task.wastedSeconds || 0));
+      const plannedSec = Math.max(0, rawPlannedSec - lateSec);
       totalPlannedSec += plannedSec;
 
       // Late start waste (recorded when started after scheduled startTime)
-      const lateSec = Math.max(0, Number(task.wastedSeconds || 0));
       totalLateWasteSec += lateSec;
 
       const isActive = activeTaskId === task.id;
@@ -1246,7 +1259,10 @@
       const isThisTaskActive = activeTaskId === task.id;
       const isRunning = isThisTaskActive && !isPaused;
       const isThisPaused = isThisTaskActive && isPaused;
-      const durationHrs = (getTaskDurationSeconds(task) / 3600).toFixed(1).replace(/\.0$/, '');
+      const rawDurSec = getTaskDurationSeconds(task);
+      const lateWasteSec = Math.max(0, Number(task && task.wastedSeconds || 0));
+      const effDurSec = Math.max(0, rawDurSec - lateWasteSec);
+      const durationHrs = (effDurSec / 3600).toFixed(1).replace(/\.0$/, '');
 
       const startBtnClass = isRunning
         ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
@@ -1291,7 +1307,7 @@
             </div>
 
             <div class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-3 gap-y-1">
-              <span>🕒 ${formatTime12(task.startTime)} - ${formatTime12(task.endTime)} (${durationHrs}h)</span>
+              <span>🕒 ${formatTime12(task.startTime)} - ${formatTime12(task.endTime)} (${durationHrs}h${lateWasteSec > 0 ? ' · -' + formatDurationShort(lateWasteSec) + ' late' : ''})</span>
               <span>📅 ${task.date}</span>
             </div>
 
@@ -1803,19 +1819,20 @@
         saveActiveSession(task.id, true, remainingSeconds, Date.now());
         document.getElementById('activeTaskLabel').textContent = `${task.subject} (Paused)`;
       } else {
+        recordLateStartIfNeeded(task);
         if (remainingSeconds <= 0) remainingSeconds = getTaskDurationSeconds(task);
         isPaused = false;
         document.getElementById('activeTaskLabel').textContent = `${task.subject} (${task.chapters.length} ch)`;
         startCountdownLoop(task);
+        if (typeof saveState === 'function') saveState();
       }
-      renderTaskCards();
-      renderTimeline();
-      lucide.createIcons();
+      if (typeof renderAll === 'function') renderAll();
       return;
     }
 
     if (sessionInterval) clearInterval(sessionInterval);
     activeTaskId = taskId;
+    recordLateStartIfNeeded(task);
     isPaused = false;
     remainingSeconds = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : getTaskDurationSeconds(task);
     document.getElementById('activeTaskLabel').textContent = `${task.subject} (${task.chapters.length} ch)`;
