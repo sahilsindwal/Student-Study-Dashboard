@@ -1853,6 +1853,12 @@
     if (sessionInterval) clearInterval(sessionInterval);
     sessionInterval = null;
     remainingSeconds = getTaskDurationSeconds(task);
+    task.remainingSeconds = remainingSeconds;
+    task.elapsedSeconds = 0;
+    task.wastedSeconds = 0;
+    task.completedSeconds = 0;
+    task._lateStartRecorded = false;
+    delete task._completionSnapshot;
     isPaused = true;
     document.getElementById('sessionTimerDisplay').textContent = formatHMS(remainingSeconds);
     saveActiveSession(task.id, true, remainingSeconds, Date.now());
@@ -1929,7 +1935,8 @@
           elapsedSeconds: 0,
           wastedSeconds: 0,
           completed: false,
-          _completionToastShown: false
+          _completionToastShown: false,
+          _completionSnapshot: null
         };
         cloned.remainingSeconds = getTaskDurationSeconds(cloned);
         return cloned;
@@ -2444,12 +2451,27 @@
 
       const progAfter = taskProgress(task);
       if (progAfter.completed) {
-        let finalRem = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : 0;
         if (activeTaskId === task.id) {
-          task.remainingSeconds = remainingSeconds;
-          finalRem = remainingSeconds;
+          if (!task._completionSnapshot) {
+            task.remainingSeconds = remainingSeconds;
+          }
           killStopwatch();
         }
+        if (task._completionSnapshot) {
+          // Restore original first-completion metrics so untick/re-tick never corrupts final analysis
+          task.remainingSeconds = task._completionSnapshot.remainingSeconds;
+          task.elapsedSeconds = task._completionSnapshot.elapsedSeconds;
+          task.wastedSeconds = task._completionSnapshot.wastedSeconds;
+          task.completedSeconds = task._completionSnapshot.completedSeconds;
+        } else {
+          task._completionSnapshot = {
+            remainingSeconds: typeof task.remainingSeconds === 'number' ? task.remainingSeconds : getTaskDurationSeconds(task),
+            elapsedSeconds: Number(task.elapsedSeconds || 0),
+            wastedSeconds: Number(task.wastedSeconds || 0),
+            completedSeconds: Number(task.completedSeconds || task.elapsedSeconds || 0)
+          };
+        }
+        const finalRem = typeof task.remainingSeconds === 'number' ? task.remainingSeconds : 0;
         const isOvertimeDone = finalRem < 0;
         if (!task._completionToastShown) {
           task._completionToastShown = true;
@@ -3553,8 +3575,21 @@
           });
         }
         if (flag) {
-          const realSpent = Number(task.elapsedSeconds || 0);
-          task.completedSeconds = realSpent;
+          if (task._completionSnapshot) {
+            task.remainingSeconds = task._completionSnapshot.remainingSeconds;
+            task.elapsedSeconds = task._completionSnapshot.elapsedSeconds;
+            task.wastedSeconds = task._completionSnapshot.wastedSeconds;
+            task.completedSeconds = task._completionSnapshot.completedSeconds;
+          } else {
+            const realSpent = Number(task.elapsedSeconds || 0);
+            task.completedSeconds = realSpent;
+            task._completionSnapshot = {
+              remainingSeconds: typeof task.remainingSeconds === 'number' ? task.remainingSeconds : (typeof getTaskDurationSeconds === 'function' ? getTaskDurationSeconds(task) : 0),
+              elapsedSeconds: realSpent,
+              wastedSeconds: Number(task.wastedSeconds || 0),
+              completedSeconds: realSpent
+            };
+          }
           task.progress = 100;
           task.status = 'completed';
         } else {
