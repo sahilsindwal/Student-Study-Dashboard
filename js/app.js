@@ -4568,3 +4568,151 @@ if (typeof state !== 'undefined') {
   });
 
 })();
+
+  // === v88: Repeat Target Date Mini Calendar Popover Controller ===
+  (function initRepeatMiniCalendar() {
+    const wrap = document.getElementById('repeatDatePickerWrap');
+    const hiddenInput = document.getElementById('transferTargetDate');
+    const btn = document.getElementById('transferTargetDateBtn');
+    const label = document.getElementById('transferTargetDateLabel');
+    const popover = document.getElementById('repeatMiniCalendarPopover');
+    const grid = document.getElementById('repeatMiniCalendarGrid');
+    const monthLabel = document.getElementById('repeatCalMonthLabel');
+    const prevBtn = document.getElementById('repeatCalPrevBtn');
+    const nextBtn = document.getElementById('repeatCalNextBtn');
+    const todayBtn = document.getElementById('repeatCalTodayBtn');
+    const closeBtn = document.getElementById('repeatCalCloseBtn');
+    if (!wrap || !hiddenInput || !btn || !popover || !grid || !monthLabel) return;
+
+    const pad2 = n => String(n).padStart(2, '0');
+    const toKey = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
+    const parseKey = key => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+      if (!m) return null;
+      return { y: Number(m[1]), m: Number(m[2]) - 1, d: Number(m[3]) };
+    };
+
+    const getDefaultKey = () => {
+      const baseKey = (typeof selectedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate))
+        ? selectedDate
+        : toKey(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+      const p = parseKey(baseKey);
+      const dt = new Date(p.y, p.m, p.d + 1);
+      return toKey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    };
+
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth();
+
+    const syncLabel = () => {
+      if (!hiddenInput.value) {
+        hiddenInput.value = getDefaultKey();
+      }
+      const p = parseKey(hiddenInput.value);
+      if (p && label) {
+        label.textContent = `${pad2(p.d)}/${pad2(p.m + 1)}/${p.y}`;
+      }
+    };
+
+    const renderGrid = () => {
+      syncLabel();
+      const selected = hiddenInput.value;
+      const now = new Date();
+      const todayKey = toKey(now.getFullYear(), now.getMonth(), now.getDate());
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      monthLabel.textContent = `${monthNames[viewMonth]} ${viewYear}`;
+
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      grid.innerHTML = '';
+
+      for (let i = 0; i < firstDay; i++) {
+        const spacer = document.createElement('span');
+        grid.appendChild(spacer);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = toKey(viewYear, viewMonth, d);
+        const dayBtn = document.createElement('button');
+        dayBtn.type = 'button';
+        dayBtn.textContent = String(d);
+        dayBtn.className = 'repeat-cal-day';
+        if (key === selected) dayBtn.classList.add('is-selected');
+        if (key === todayKey) dayBtn.classList.add('is-today');
+        dayBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          hiddenInput.value = key;
+          hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+          syncLabel();
+          closePopover();
+        });
+        grid.appendChild(dayBtn);
+      }
+    };
+
+    const openPopover = () => {
+      syncLabel();
+      const p = parseKey(hiddenInput.value) || parseKey(getDefaultKey());
+      if (p) { viewYear = p.y; viewMonth = p.m; }
+      renderGrid();
+      popover.classList.remove('hidden');
+      btn.setAttribute('aria-expanded', 'true');
+      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+    };
+
+    const closePopover = () => {
+      popover.classList.add('hidden');
+      btn.setAttribute('aria-expanded', 'false');
+    };
+
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (popover.classList.contains('hidden')) openPopover();
+      else closePopover();
+    });
+
+    prevBtn?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      viewMonth -= 1;
+      if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+      renderGrid();
+    });
+
+    nextBtn?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      viewMonth += 1;
+      if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+      renderGrid();
+    });
+
+    todayBtn?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const key = getDefaultKey();
+      hiddenInput.value = key;
+      hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+      const p = parseKey(key);
+      if (p) { viewYear = p.y; viewMonth = p.m; }
+      syncLabel();
+      closePopover();
+    });
+
+    closeBtn?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closePopover();
+    });
+
+    document.addEventListener('click', (ev) => {
+      if (!popover.classList.contains('hidden') && !wrap.contains(ev.target)) {
+        closePopover();
+      }
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && !popover.classList.contains('hidden')) {
+        closePopover();
+      }
+    });
+
+    syncLabel();
+  })();
