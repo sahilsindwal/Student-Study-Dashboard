@@ -1085,6 +1085,7 @@
     renderSyllabusBreakdown();
     renderTimeline();
     renderMiniCalendar();
+    renderActivityHeatmap();
     renderDonutStats();
     renderAnalyticsView();
     renderTimeSummaryCards();
@@ -1689,13 +1690,215 @@
     }).join('');
   }
 
-  function renderMiniCalendar() {
+  let rightCalViewYear = null;
+  let rightCalViewMonth = null;
+  let rightCalControlsBound = false;
+
+  function syncRightCalSelectors(year, month) {
+    const monthSel = document.getElementById('rightCalMonthSelect');
+    const yearSel = document.getElementById('rightCalYearSelect');
+    if (!monthSel || !yearSel) return;
+
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    if (monthSel.options.length !== 12) {
+      monthSel.innerHTML = months.map((m, idx) => `<option value="${idx}">${m}</option>`).join('');
+    }
+    monthSel.value = String(month);
+
+    const baseYear = new Date().getFullYear();
+    const minY = Math.min(baseYear - 3, year - 2);
+    const maxY = Math.max(baseYear + 5, year + 2);
+    const currentMin = Number(yearSel.dataset.minY || 0);
+    const currentMax = Number(yearSel.dataset.maxY || 0);
+    if (currentMin !== minY || currentMax !== maxY || yearSel.options.length === 0) {
+      const opts = [];
+      for (let y = minY; y <= maxY; y++) {
+        opts.push(`<option value="${y}">${y}</option>`);
+      }
+      yearSel.innerHTML = opts.join('');
+      yearSel.dataset.minY = String(minY);
+      yearSel.dataset.maxY = String(maxY);
+    }
+    yearSel.value = String(year);
+  }
+
+  function bindRightCalControlsOnce() {
+    if (rightCalControlsBound) return;
+    const prevBtn = document.getElementById('rightCalPrevBtn');
+    const nextBtn = document.getElementById('rightCalNextBtn');
+    const todayBtn = document.getElementById('rightCalTodayBtn');
+    const monthSel = document.getElementById('rightCalMonthSelect');
+    const yearSel = document.getElementById('rightCalYearSelect');
+    if (!prevBtn || !nextBtn || !todayBtn || !monthSel || !yearSel) return;
+    rightCalControlsBound = true;
+
+    prevBtn.addEventListener('click', () => {
+      rightCalViewMonth -= 1;
+      if (rightCalViewMonth < 0) { rightCalViewMonth = 11; rightCalViewYear -= 1; }
+      renderMiniCalendar();
+    });
+
+    nextBtn.addEventListener('click', () => {
+      rightCalViewMonth += 1;
+      if (rightCalViewMonth > 11) { rightCalViewMonth = 0; rightCalViewYear += 1; }
+      renderMiniCalendar();
+    });
+
+    todayBtn.addEventListener('click', () => {
+      const now = new Date();
+      rightCalViewYear = now.getFullYear();
+      rightCalViewMonth = now.getMonth();
+      const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      if (typeof selectedDate !== 'undefined') {
+        selectedDate = iso;
+      }
+      renderAll();
+    });
+
+    monthSel.addEventListener('change', () => {
+      rightCalViewMonth = Number(monthSel.value);
+      renderMiniCalendar();
+    });
+
+    yearSel.addEventListener('change', () => {
+      rightCalViewYear = Number(yearSel.value);
+      renderMiniCalendar();
+    });
+  }
+
+  
+  function computeActivitySecondsForDate(iso, todayIso) {
+    let sec = 0;
+    const tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    tasks.forEach(t => {
+      if (!t || t.date !== iso) return;
+      const spent = Number(t.elapsedSeconds || t.completedSeconds || 0);
+      if (spent > 0) {
+        sec += spent;
+      } else {
+        const p = typeof taskProgress === 'function' ? taskProgress(t) : { completed: Boolean(t.completed) };
+        if (p && p.completed) {
+          sec += Math.max(600, Number(getTaskDurationSeconds ? getTaskDurationSeconds(t) : 1800) || 1800);
+        }
+      }
+    });
+    if (iso === todayIso && typeof activeTaskId !== 'undefined' && activeTaskId) {
+      const activeTask = tasks.find(t => t.id === activeTaskId);
+      if (activeTask && activeTask.date === iso) {
+        const plan = Number(getTaskDurationSeconds ? getTaskDurationSeconds(activeTask) : 0) || 0;
+        const rem = typeof remainingSeconds === 'number' ? remainingSeconds : plan;
+        sec = Math.max(sec, Math.max(0, plan - rem));
+      }
+    }
+    if (iso === todayIso && state && typeof state.studySecondsToday === 'number') {
+      sec = Math.max(sec, Number(state.studySecondsToday || 0));
+    }
+    return Math.max(0, Math.round(sec));
+  }
+
+  function getActivityLevel(sec) {
+    if (sec <= 0) return 0;
+    if (sec < 1800) return 1;      // < 30m
+    if (sec < 5400) return 2;      // 30m - 1.5h
+    if (sec < 10800) return 3;     // 1.5h - 3h
+    return 4;                      // 3h+
+  }
+
+  function renderActivityHeatmap() {
+    const grid = document.getElementById('activityHeatmapGrid');
+    const summaryEl = document.getElementById('activityHeatmapSummary');
+    const badgeEl = document.getElementById('activityActiveDaysBadge');
+    const readoutEl = document.getElementById('activityHoverReadout');
+    if (!grid) return;
+
     const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth();
-    const today = now.getDate();
-    document.getElementById('calendarMonthLabel').textContent =
-      now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const pad2 = n => String(n).padStart(2, '0');
+    const toIso = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const todayIso = toIso(now);
+
+    // 12 weeks (84 days) ending today, aligned to columns
+    const totalDays = 84;
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (totalDays - 1));
+    const cells = [];
+    let activeDays = 0;
+    let totalSec = 0;
+
+    for (let i = 0; i < totalDays; i++) {
+      const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const iso = toIso(dt);
+      const sec = computeActivitySecondsForDate(iso, todayIso);
+      const lv = getActivityLevel(sec);
+      if (sec > 0) activeDays++;
+      totalSec += sec;
+      const isSelected = typeof selectedDate !== 'undefined' && iso === selectedDate;
+      const label = sec > 0 ? `${iso}: ${formatDurationShort ? formatDurationShort(sec) : Math.round(sec/60) + 'm'} studied` : `${iso}: No study logged`;
+      cells.push(
+        `<button type="button" data-heatmap-date="${iso}" data-heatmap-label="${label}" title="${label}" class="activity-cell lv-${lv} ${isSelected ? 'is-selected' : ''}"></button>`
+      );
+    }
+
+    grid.innerHTML = cells.join('');
+
+    if (summaryEl) {
+      const hrs = (totalSec / 3600).toFixed(1);
+      summaryEl.textContent = `Last 12 weeks · ${hrs} hrs total`;
+    }
+    if (badgeEl) {
+      badgeEl.textContent = `${activeDays} active ${activeDays === 1 ? 'day' : 'days'}`;
+    }
+    if (readoutEl) {
+      const selSec = computeActivitySecondsForDate(selectedDate || todayIso, todayIso);
+      readoutEl.textContent = selSec > 0
+        ? `${selectedDate}: ${formatDurationShort ? formatDurationShort(selSec) : Math.round(selSec/60) + 'm'}`
+        : `${selectedDate || todayIso}: No study`;
+    }
+
+    grid.querySelectorAll('[data-heatmap-date]').forEach(btn => {
+      btn.addEventListener('mouseenter', () => {
+        if (readoutEl) readoutEl.textContent = btn.dataset.heatmapLabel || '';
+      });
+      btn.addEventListener('click', () => {
+        if (typeof selectedDate !== 'undefined') {
+          selectedDate = btn.dataset.heatmapDate;
+          if (typeof rightCalViewYear !== 'undefined') {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(selectedDate);
+            if (m) {
+              rightCalViewYear = Number(m[1]);
+              rightCalViewMonth = Number(m[2]) - 1;
+            }
+          }
+          renderAll();
+        }
+      });
+    });
+  }
+
+  function renderMiniCalendar() {
+    bindRightCalControlsOnce();
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    if (rightCalViewYear === null || rightCalViewMonth === null) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(selectedDate || ''));
+      if (m) {
+        rightCalViewYear = Number(m[1]);
+        rightCalViewMonth = Number(m[2]) - 1;
+      } else {
+        rightCalViewYear = now.getFullYear();
+        rightCalViewMonth = now.getMonth();
+      }
+    }
+
+    const year = rightCalViewYear;
+    const month = rightCalViewMonth;
+    syncRightCalSelectors(year, month);
+
+    const labelEl = document.getElementById('calendarMonthLabel');
+    if (labelEl) {
+      labelEl.textContent = new Date(year, month, 1).toLocaleDateString('en-US', {
+        month: 'long', year: 'numeric'
+      });
+    }
 
     const firstDay = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -1705,17 +1908,30 @@
       const d = i + 1;
       const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const isSelected = iso === selectedDate;
-      const isToday = d === today;
-      const hasTask = state.tasks.some(t => t.date === iso);
+      const isToday = iso === todayIso;
+      const dayTasks = state.tasks.filter(t => t.date === iso);
+      const hasTask = dayTasks.length > 0;
       const cls = isSelected
-        ? 'bg-indigo-600 text-white font-bold rounded-lg ring-2 ring-indigo-300'
+        ? 'bg-indigo-600 text-white font-bold rounded-lg ring-2 ring-indigo-300/80 shadow-sm'
         : isToday
-          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-bold rounded-lg'
-          : 'hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg';
-      const dot = hasTask ? '<span class="block w-1 h-1 rounded-full bg-emerald-500 mx-auto mt-0.5"></span>' : '';
-      return `<button type="button" data-cal-date="${iso}" class="py-1 ${cls} flex flex-col items-center justify-center">${d}${dot}</button>`;
+          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-bold rounded-lg ring-1 ring-emerald-500/50'
+          : 'hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-700 dark:text-slate-200';
+      const dot = hasTask
+        ? `<span class="block w-1.5 h-1.5 rounded-full mx-auto mt-0.5 ${isSelected ? 'bg-white' : 'bg-indigo-500'}"></span>`
+        : `<span class="block w-1.5 h-1.5 mx-auto mt-0.5 opacity-0"></span>`;
+      return `<button type="button" data-cal-date="${iso}" title="${iso} (${dayTasks.length} tasks)" class="py-1.5 leading-none transition ${cls}">${d}${dot}</button>`;
     });
-    document.getElementById('miniCalendar').innerHTML = [...headers, ...blanks, ...days].join('');
+
+    const calEl = document.getElementById('miniCalendar');
+    if (calEl) {
+      calEl.innerHTML = [...headers, ...blanks, ...days].join('');
+      calEl.querySelectorAll('[data-cal-date]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedDate = btn.dataset.calDate;
+          renderAll();
+        });
+      });
+    }
   }
 
   function renderDonutStats() {

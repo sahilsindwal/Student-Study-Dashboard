@@ -795,3 +795,52 @@ mark.ssd-red-hit {
 #taskCardsGrid article button:hover {
   transform: translateY(-1px) scale(1.04);
 }
+
+/* === v90: Enhanced Right-Side Mini Calendar === */
+.right-calendar-card select {
+  cursor: pointer;
+}
+.right-calendar-card button[data-cal-date]:hover {
+  transform: translateY(-1px);
+}
+
+/* === v91: GitHub-Style Activity Overview Heatmap === */
+.activity-heatmap-grid {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.35);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.activity-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  min-width: 10px;
+  min-height: 10px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  display: inline-block;
+}
+.activity-heatmap-card .activity-cell {
+  cursor: pointer;
+}
+.activity-heatmap-card .activity-cell:hover {
+  transform: scale(1.22);
+  z-index: 5;
+  border-color: rgba(167, 243, 208, 0.9);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+}
+.activity-cell.is-selected {
+  box-shadow: 0 0 0 2px #6366f1;
+  border-color: #ffffff;
+}
+.activity-cell.lv-0 { background: rgba(148, 163, 184, 0.14); }
+.activity-cell.lv-1 { background: rgba(16, 185, 129, 0.28); }
+.activity-cell.lv-2 { background: rgba(16, 185, 129, 0.50); }
+.activity-cell.lv-3 { background: rgba(16, 185, 129, 0.75); }
+.activity-cell.lv-4 { background: #10b981; }

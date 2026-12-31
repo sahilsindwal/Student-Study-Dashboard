@@ -26,7 +26,7 @@
     };
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="css/styles.css?v=v89" />
+  <link rel="stylesheet" href="css/styles.css?v=v91" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
@@ -852,11 +852,44 @@
           </div>
 
           <!-- Mini Calendar (placed directly below Live Study Timer & Clock) -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <h3 id="calendarMonthLabel" class="font-bold text-sm">Calendar</h3>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm right-calendar-card">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 id="calendarMonthLabel" class="font-bold text-sm tracking-tight">Calendar</h3>
+              <div class="flex items-center gap-1">
+                <button id="rightCalPrevBtn" type="button" title="Previous Month" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-indigo-500/20 text-xs font-bold flex items-center justify-center transition">&lsaquo;</button>
+                <button id="rightCalTodayBtn" type="button" title="Jump to Today" class="px-2 h-7 rounded-lg border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-600 hover:text-white text-indigo-600 dark:text-indigo-300 text-[11px] font-semibold transition">Today</button>
+                <button id="rightCalNextBtn" type="button" title="Next Month" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-indigo-500/20 text-xs font-bold flex items-center justify-center transition">&rsaquo;</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 mb-3">
+              <select id="rightCalMonthSelect" aria-label="Select Month" class="text-xs font-semibold px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></select>
+              <select id="rightCalYearSelect" aria-label="Select Year" class="text-xs font-semibold px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></select>
             </div>
             <div id="miniCalendar" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+          </div>
+
+          <!-- GitHub-style Activity Overview Heatmap Card (below Calendar) -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm activity-heatmap-card">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div>
+                <h3 class="font-bold text-sm tracking-tight">Activity Overview</h3>
+                <p id="activityHeatmapSummary" class="text-[11px] text-slate-500 dark:text-slate-400">Last 12 weeks study log</p>
+              </div>
+              <span id="activityActiveDaysBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">0 active days</span>
+            </div>
+            <div id="activityHeatmapGrid" class="activity-heatmap-grid" role="grid" aria-label="Study activity overview"></div>
+            <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400">
+              <span id="activityHoverReadout" class="truncate">Hover a box to inspect day</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <span>Less</span>
+                <span class="activity-cell lv-0"></span>
+                <span class="activity-cell lv-1"></span>
+                <span class="activity-cell lv-2"></span>
+                <span class="activity-cell lv-3"></span>
+                <span class="activity-cell lv-4"></span>
+                <span>More</span>
+              </div>
+            </div>
           </div>
 
           <!-- Today's Time Schedule -->
@@ -964,8 +997,8 @@
     </div>
   </div>
 
-  <script src="js/github-db.js?v=v89"></script>
-  <script src="js/app.js?v=v89"></script>
+  <script src="js/github-db.js?v=v91"></script>
+  <script src="js/app.js?v=v91"></script>
 
   <!-- Transparent Animated GitHub Upload / Download Overlay -->
   <div id="ghSyncOverlay" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950/35 backdrop-blur-md transition-opacity duration-300 opacity-0">
